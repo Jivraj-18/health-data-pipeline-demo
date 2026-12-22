@@ -40,18 +40,24 @@ def connect():
         login_timeout=60)
 
 
-def main():
-    if len(sys.argv) < 2:
-        raise SystemExit("Usage: python scripts/run_snowflake.py <file.sql> [NAME=value ...]")
-    sql = Path(sys.argv[1]).read_text(encoding="utf-8")
+def read_sql(path, extras=()):
+    """The file's SQL with every placeholder filled in."""
+    sql = Path(path).read_text(encoding="utf-8")
     for placeholder, label in PLACEHOLDERS.items():
         if placeholder in sql:
             sql = sql.replace(placeholder, setting(label))
-    for extra in sys.argv[2:]:
+    for extra in extras:
         name, value = extra.split("=", 1)
         sql = sql.replace("{{" + name + "}}", value)
     if unknown := re.search(r"\{\{\w+\}\}", sql):
         raise SystemExit(f"Unknown placeholder: {unknown.group()}")
+    return sql
+
+
+def main():
+    if len(sys.argv) < 2:
+        raise SystemExit("Usage: python scripts/run_snowflake.py <file.sql> [NAME=value ...]")
+    sql = read_sql(sys.argv[1], sys.argv[2:])
 
     connection = connect()
     try:

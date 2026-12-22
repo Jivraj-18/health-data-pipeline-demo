@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orvendale demo panel</title>
+  <link rel="stylesheet" href="/panel.css">
+  <script type="module" src="/index.js"></script>
+</head>
+<body>
+  <div class="top">
+    <div class="bar">
+      <h1>From two systems to one answer</h1>
+      <span class="prepared" id="prepared"></span>
+      <button id="refresh">Refresh numbers</button>
+      <button id="check">Check readiness</button>
+      <button id="prepare">Prepare demo</button>
+    </div>
+    <nav class="vessels" id="vessels" aria-label="Stages"></nav>
+  </div>
+
+  <main>
+    <div id="notice" aria-live="polite"></div>
+    <section class="card" id="stage-1"></section>
+    <section class="card" id="stage-2"></section>
+    <section class="card" id="stage-3"></section>
+    <section class="card" id="stage-4"></section>
+    <section class="card" id="stage-5"></section>
+    <section class="card" id="stage-6"></section>
+    <section class="card" id="live"></section>
+    <section class="card">
+      <header><h2>Activity</h2></header>
+      <div id="activity"></div>
+    </section>
+    <p class="soft">All data is made up. <a href="/admin">Admin</a></p>
+  </main>
+
+  <dialog id="confirm">
+    <h2>Prepare the demo?</h2>
+    <p>This empties everything after the source systems:</p>
+    <ul>
+      <li>Turns off live mode and pauses automatic loading</li>
+      <li>Deletes the copied files from Blob Storage</li>
+      <li>Empties the bronze and silver tables</li>
+      <li>Deletes every decision made in the review app</li>
+    </ul>
+    <label><input type="checkbox" id="restore" checked> Restore the original source data, so the numbers are the same every time</label>
+    <p class="soft">Takes about 2 minutes, or up to 5 after live mode.</p>
+    <div class="actions">
+      <button id="cancel">Cancel</button>
+      <button id="go" class="main">Prepare demo</button>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -15,6 +15,7 @@
       "frequency": "Minute",
       "interval": {{WINDOW_MINUTES}},
       "startTime": "{{START_TIME}}",
+      "endTime": "{{END_TIME}}",
       "delay": "00:00:30",
       "maxConcurrency": 1,
       "retryPolicy": { "count": 3, "intervalInSeconds": 30 }

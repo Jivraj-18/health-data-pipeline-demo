@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin: Orvendale demo panel</title>
+  <link rel="stylesheet" href="/panel.css">
+  <script type="module" src="/admin.js"></script>
+</head>
+<body>
+  <div class="top"><div class="bar"><h1>Admin</h1><a href="/">Back to the demo</a></div></div>
+  <main>
+    <div id="job" aria-live="polite"></div>
+    <section class="card">
+      <header><h2>Restore original source data</h2><button id="restore">Restore source data</button></header>
+      <p>Turns live mode off, then empties both source databases and refills them with the original data. Nothing after the source systems changes.</p>
+    </section>
+    <section class="card">
+      <header><h2>Rebuild everything from code</h2><button id="rebuild" class="danger">Rebuild everything</button></header>
+      <div id="plan" class="data"></div>
+    </section>
+    <section class="card"><header><h2>Activity</h2></header><div id="activity"></div></section>
+  </main>
+
+  <dialog id="confirm-restore">
+    <h2>Restore the original source data?</h2>
+    <p>Every live change in the hospital and insurance databases will be lost.</p>
+    <div class="actions"><button data-close>Cancel</button><button id="restore-go" class="danger">Restore source data</button></div>
+  </dialog>
+  <dialog id="confirm-rebuild">
+    <h2>Rebuild everything?</h2>
+    <p>This deletes the source databases, the Data Factory with its run history, every copied file, and every Snowflake table and app in the demo. It then recreates them from the project's code.</p>
+    <p>It takes about 15 minutes, and up to 45 if Azure is slow to apply permissions. The demo can't be used until it finishes.</p>
+    <label id="again" hidden><input type="checkbox" id="restart"> Start from the first step instead of carrying on</label>
+    <p><label>Type <strong>rebuild</strong> to continue <input type="text" id="word" autocomplete="off" spellcheck="false"></label></p>
+    <div class="actions"><button data-close>Cancel</button><button id="rebuild-go" class="danger" disabled>Rebuild everything</button></div>
+  </dialog>
+</body>
+</html>

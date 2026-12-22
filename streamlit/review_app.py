@@ -87,6 +87,9 @@ st.write("Is this hospital patient the same person as this insurance member? "
 loaded = query("SELECT loaded_at_utc FROM HEALTH_DEMO.GOLD.DATA_AS_OF")[0][0]
 if loaded:
     st.markdown(f"**Data as of {loaded:%B} {loaded.day}, {loaded:%H:%M} UTC**")
+else:
+    st.info("No data yet. Suggestions appear here once the data has been loaded and cleaned.")
+    st.stop()
 
 suggestions = load_suggestions()
 totals = load_totals()

@@ -15,6 +15,16 @@
 | Deletes are out of scope for now | An `updated_at` time can't show that a row was deleted. | Change Tracking or CDC, which record deletes |
 | The demo runs across regions: Azure Central India to Snowflake East US 2 | The trial Azure subscription doesn't allow SQL servers in East US 2, where our Snowflake account is. A real deployment keeps everything in one region. | West US 3, which was available but is still a different region |
 
+## Showing the demo
+
+| Decision | Why | Alternatives considered |
+|---|---|---|
+| A control panel on the presenter's own computer | It uses their existing sign-in, and no password leaves the computer. | A website, which would need its own sign-in and stored passwords |
+| In step mode, Snowflake's automatic loaders are paused, not replaced | The same loaders do all the loading, so no file is ever loaded twice. | A separate load command, which doesn't share the loaders' memory |
+| Every demo starts from the original data | The numbers are the same every time. | Let live changes build up |
+| Live mode stops by itself after 30 minutes, enforced in Azure | It works even if the presenter's computer is off. | Rely on someone remembering |
+| A rebuild keeps the storage account and empties it | Azure can hold a deleted account's name for weeks, and a new name needs new approvals. | Delete and recreate it |
+
 ## Security
 
 | Decision | Why | Alternatives considered |

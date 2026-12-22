@@ -1,0 +1,4 @@
+plan_id,plan_name,monthly_premium,created_at,updated_at
+PL-01,Essential,320.00,2023-01-03 09:00:00,2023-01-03 09:00:00
+PL-02,Standard,450.00,2023-01-03 09:00:00,2023-01-03 09:00:00
+PL-03,Premier,640.00,2023-01-03 09:00:00,2023-01-03 09:00:00

@@ -1,0 +1,7 @@
+hospital_id,npi,hospital_name,city,beds,created_at,updated_at
+H01,9000000001,Quenlow General Hospital,Alderwick,420,2023-01-03 09:00:00,2023-01-03 09:00:00
+H02,9000000002,Vostrel Medical Center,Stonemere,310,2023-01-03 09:00:00,2023-01-03 09:00:00
+H03,9000000003,Tamrith Community Hospital,Fernhollow,140,2023-01-03 09:00:00,2023-01-03 09:00:00
+H04,9000000004,Pellowick Children's Hospital,Alderwick,160,2023-01-03 09:00:00,2023-01-03 09:00:00
+H05,9000000005,Brindlemoor Hospital,Quillport,180,2023-01-03 09:00:00,2023-01-03 09:00:00
+H06,9000000006,Zelkwood Rehabilitation Center,Larkhaven,80,2023-01-03 09:00:00,2023-01-03 09:00:00

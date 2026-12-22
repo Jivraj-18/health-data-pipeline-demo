@@ -1,4 +1,16 @@
 # Project rules
 
+## Demo panel
+
+- Start it by double-clicking `Start demo panel.cmd`, or run
+  `.venv\Scripts\python panel\server.py`. It opens http://localhost:8765.
+- The page talks to the backend only through the endpoints in `panel/API.md`. Update
+  that file whenever an endpoint changes, and never send secrets to the page.
+- Only the Snowflake pipes may load files into bronze. Using `COPY INTO` while the
+  pipes are paused could load a file twice later.
+- Never run the Admin page's "Rebuild everything" without asking first.
+
+## Notes
+
 - Whenever a decision, client requirement, assumption, limitation, cost or open
   question comes up, update the matching Project notes page in the same commit.

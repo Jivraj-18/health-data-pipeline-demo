@@ -23,8 +23,8 @@ before you build, and **Cost analysis** in the Azure portal once it's running.
 | Dashboard left open, refreshing every minute | $2 to $3 |
 | Azure SQL | $0, but uses about 2 of the 55 free hours, because the databases stay awake for an hour afterwards |
 
-**Left on by mistake**, live updates would use up the databases' free hours in just
-over two days, and they would go offline until the next month.
+**Live mode turns itself off** after 30 minutes. Left on, it would use up the
+databases' free hours in just over two days.
 
 ## Data Factory in more detail
 
@@ -49,8 +49,9 @@ changes saves money.
 
 - **A budget alert** emails us as Azure spending approaches $10 a month. It warns,
   but doesn't stop anything.
-- **Turn off the generator and the copy trigger after every demo.** Resetting the
-  demo also turns off both.
+- **Live mode stops by itself.** Preparing the demo also turns it off.
+- **Close the demo panel after live mode.** While live mode is on, the panel reads
+  Snowflake every 30 seconds.
 - **Close the review app and the dashboard after each demo.** They use the
   Snowflake warehouse while they're open, and the dashboard refreshes itself every
   minute.

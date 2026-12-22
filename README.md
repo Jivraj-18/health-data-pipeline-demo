@@ -23,16 +23,26 @@ repository's **About** panel, or read the pages here, starting with
 - The app for reviewing suggested matches: [streamlit/review_app.py](streamlit/review_app.py)
 - The cost dashboard: [streamlit/dashboard_app.py](streamlit/dashboard_app.py)
 
-## Running a live demo
+## Running the demo
+
+Double-click **Start demo panel.cmd**. It opens a page where you fill each stage by
+clicking, with live numbers and talking points. Start with **Prepare demo**, which
+takes about 2 minutes.
+
+The panel runs only on your own computer. How it works is described in
+[panel/API.md](panel/API.md). To rebuild everything from nothing, use its Admin page
+and the files in [seed/](seed).
+
+### Without the panel
 
 In PowerShell, signed in with `az login`:
 
 | Command | What it does |
 |---|---|
-| `scripts\generator.ps1 on` | Starts live activity. Add `-BadRows` to include bad claims. |
-| `scripts\trigger.ps1 on` | Copies changes every 5 minutes |
-| `scripts\generator.ps1 off` and `scripts\trigger.ps1 off` | Stops both. **Do this after every demo.** |
-| `scripts\reset_demo.ps1` | Puts everything back to the starting state, after asking |
+| `scripts\generator.ps1 on` | Starts live activity for 30 minutes. Add `-BadRows` to include bad claims. |
+| `scripts\trigger.ps1 on` | Copies changes every 5 minutes, for 30 minutes |
+| `scripts\generator.ps1 off` and `scripts\trigger.ps1 off` | Stops both early |
+| `scripts\reset_demo.ps1` | The same as Prepare demo, after asking |
 
 Run them with `powershell -ExecutionPolicy Bypass -File <script>`.
 

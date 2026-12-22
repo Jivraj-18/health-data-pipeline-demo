@@ -1,0 +1,130 @@
+/* Orvendale demo panel. Six vessels fill as the demo goes; the rest stays quiet. */
+:root {
+  --ink: #10343c;
+  --ink-soft: #4b676c;
+  --paper: #eaf1f0;
+  --surface: #ffffff;
+  --glass: #d3e2e0;
+  --fluid: #17857d;
+  --busy: #b86e00;
+  --busy-fluid: #e9a93a;
+  --good: #1a7547;
+  --fault: #b3352d;
+  --fault-tint: #fbeae8;
+  --display: "Bahnschrift", "DIN Alternate", "Segoe UI", sans-serif;
+  --body: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --code: "Cascadia Mono", Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 13.5rem; scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.125rem/1.5 var(--body); }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.15; }
+a { color: var(--fluid); text-underline-offset: 0.2em; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--busy-fluid); outline-offset: 2px; border-radius: 4px; }
+
+/* --- Top: title, buttons and the vessels ---------------------------------- */
+.top { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--glass); }
+.bar, .vessels, main { max-width: 80rem; margin: 0 auto; padding-inline: 1.5rem; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; padding-block: 0.8rem 0.4rem; }
+.bar h1 { font-size: 1.5rem; margin-right: auto; }
+.bar .prepared { color: var(--ink-soft); font-size: 1rem; }
+
+.vessels { display: grid; grid-template-columns: repeat(6, 1fr); padding-block: 0.4rem 0.9rem; }
+.vessel { display: grid; justify-items: center; gap: 0.25rem; color: inherit; text-decoration: none; position: relative; text-align: center; }
+.vessel .tank { position: relative; z-index: 1; width: 5.6rem; height: 4.6rem; border: 3px solid var(--ink); border-radius: 0.6rem 0.6rem 1.4rem 1.4rem; background: var(--surface); overflow: hidden; display: grid; place-items: center; }
+.vessel .fluid { position: absolute; inset: auto 0 0; height: 0; background: var(--fluid); transition: height 1.1s cubic-bezier(0.3, 0.7, 0.3, 1); }
+.vessel.done .fluid { height: 100%; }
+.vessel.running .fluid { height: 55%; background: var(--busy-fluid); animation: slosh 1.8s ease-in-out infinite alternate; }
+.vessel .amount { position: relative; font: 600 1.25rem/1 var(--display); }
+.vessel.done .amount { color: #fff; }
+.vessel.waiting .amount { color: var(--ink-soft); }
+.vessel .name { font-size: 1rem; line-height: 1.2; }
+/* the pipe between two vessels */
+.vessel + .vessel::before { content: ""; position: absolute; top: 2.4rem; left: calc(-50% + 2.8rem); width: calc(100% - 5.6rem); height: 0.6rem; border-block: 3px solid var(--ink); background: var(--surface); }
+.vessel.done + .vessel.done::before { background: var(--fluid); }
+.vessel.done + .vessel.running::before { background: var(--busy-fluid); }
+@keyframes slosh { from { height: 38%; } to { height: 72%; } }
+
+/* --- Buttons --------------------------------------------------------------- */
+button { font: 600 1.05rem/1.2 var(--body); color: var(--ink); background: var(--surface); border: 2px solid var(--ink); border-radius: 0.5rem; padding: 0.55rem 1rem; cursor: pointer; }
+button:hover:not(:disabled) { background: var(--paper); }
+button.main { background: var(--ink); color: #fff; font-size: 1.2rem; padding: 0.75rem 1.4rem; }
+button.main:hover:not(:disabled) { background: #1c4a54; }
+button.danger { background: var(--fault); border-color: var(--fault); color: #fff; }
+button.danger:hover:not(:disabled) { background: #922a23; }
+button:disabled { cursor: not-allowed; color: var(--ink-soft); border-color: var(--glass); background: var(--paper); }
+
+/* --- Cards ----------------------------------------------------------------- */
+main { display: grid; gap: 1.25rem; padding-block: 1.25rem 4rem; }
+.card { background: var(--surface); border-radius: 0.8rem; padding: 1.5rem; }
+.card.waiting-turn { background: transparent; border: 2px dashed var(--glass); }
+.card > header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin-bottom: 1.1rem; }
+.card > header h2 { font-size: 1.75rem; }
+.card > header .status { margin-right: auto; }
+.status { font-weight: 600; }
+.status.done, .ok { color: var(--good); }
+.status.running { color: var(--busy); }
+.status.waiting { color: var(--ink-soft); }
+.no { color: var(--fault); }
+.split { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(15rem, 1fr); gap: 2rem; }
+.data { display: grid; gap: 1.1rem; align-content: start; min-width: 0; }
+.say { border-left: 4px solid var(--glass); padding-left: 1.1rem; align-self: start; }
+.say h3 { font-size: 1.1rem; margin-bottom: 0.4rem; }
+.say ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.5rem; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.5rem; }
+.pair > div { display: grid; gap: 0.75rem; align-content: start; min-width: 0; }
+.soft { color: var(--ink-soft); }
+.scroll { overflow-x: auto; }
+
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 600; color: var(--ink-soft); font-size: 1rem; }
+th, td { padding: 0.35rem 0.9rem 0.35rem 0; border-bottom: 1px solid var(--glass); vertical-align: top; }
+.n { text-align: right; }
+tr.person td { background: #fff4dc; }
+.pair td { white-space: nowrap; }
+.pair th, .pair td { padding-right: 0.55rem; }
+.pair table { font-size: 1.02rem; }
+
+.figures { display: flex; flex-wrap: wrap; gap: 1rem 2.2rem; }
+.figure b { display: block; font: 600 2.1rem/1.1 var(--display); }
+.figure.big b { font-size: 3.4rem; }
+.figure span { color: var(--ink-soft); }
+
+.links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin-top: 1.2rem; align-items: baseline; }
+details { margin-top: 1rem; }
+summary { cursor: pointer; font-weight: 600; width: fit-content; }
+pre { font: 0.95rem/1.5 var(--code); background: var(--ink); color: #e6f1ef; padding: 1rem; border-radius: 0.5rem; overflow: auto; max-height: 24rem; margin: 0.4rem 0 1rem; }
+
+/* --- Progress, problems and checks ---------------------------------------- */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.steps li { display: grid; grid-template-columns: 1.6rem 1fr auto; gap: 0.4rem; }
+.steps .running { font-weight: 600; }
+.problem { background: var(--fault-tint); border-left: 4px solid var(--fault); border-radius: 0.4rem; padding: 0.9rem 1.1rem; display: grid; gap: 0.5rem; }
+.problem .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.problem details { margin: 0; font-size: 1rem; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.checks li { display: grid; grid-template-columns: 1.6rem 1fr auto; gap: 0.4rem; align-items: start; }
+
+dialog { border: 0; border-radius: 0.8rem; padding: 1.75rem; max-width: 36rem; color: var(--ink); font-size: 1.125rem; }
+dialog::backdrop { background: rgb(16 52 60 / 0.55); }
+dialog h2 { margin-bottom: 0.75rem; }
+dialog ul { margin: 0.5rem 0 1rem; padding-left: 1.2rem; }
+dialog .actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.25rem; }
+label { display: flex; gap: 0.6rem; align-items: baseline; }
+input[type="checkbox"] { width: 1.1rem; height: 1.1rem; accent-color: var(--fluid); }
+input[type="text"], select { font: inherit; color: inherit; padding: 0.4rem 0.6rem; border: 2px solid var(--ink); border-radius: 0.4rem; background: #fff; }
+
+@media (max-width: 60rem) {
+  html { scroll-padding-top: 1rem; }
+  .top { position: static; }
+  .split { grid-template-columns: 1fr; gap: 1.25rem; }
+  .vessels { grid-template-columns: repeat(3, 1fr); gap: 1rem 0; }
+  .vessel + .vessel::before { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .vessel .fluid { transition: none; animation: none !important; }
+}

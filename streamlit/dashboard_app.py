@@ -213,6 +213,9 @@ def page():
     loaded = query(f"SELECT loaded_at_utc FROM {GOLD}.DATA_AS_OF")[0]["LOADED_AT_UTC"]
     if loaded:
         st.markdown(f"**Data as of {loaded:%B} {loaded.day}, {loaded:%H:%M} UTC**")
+    else:
+        st.info("No data yet. The numbers appear here once the data has been loaded and cleaned.")
+        return
     page_answers, page_trust = st.tabs(["Answers", "Can you trust this?"])
     with page_answers:
         answers()

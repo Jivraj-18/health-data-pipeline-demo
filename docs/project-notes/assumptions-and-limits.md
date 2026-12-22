@@ -28,6 +28,10 @@
 | The databases go to sleep when idle. | The first connection can fail or take a minute. Wake them before a demo. |
 | Azure Data Factory is supported, but [Microsoft's new features](https://learn.microsoft.com/en-us/fabric/data-factory/compare-fabric-data-factory-and-azure-data-factory) go to Fabric Data Factory. | It works today. A long-term project should consider Fabric. |
 
+| The demo panel works on one computer, for one presenter at a time. | Two people pressing buttons at once would confuse it. |
+| The Snowflake access token expires after a while. | The panel can't load or clean data until it's replaced. It shows the days left. |
+| "Rebuild everything from code" has not been tried yet. | Test it well before relying on it. |
+
 ## Reporting
 
 | Assumption or limit | Impact |

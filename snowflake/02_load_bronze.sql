@@ -1,4 +1,8 @@
 -- Loads the Parquet files into bronze tables, exactly as they arrived.
+--
+-- Used only for the first setup, before the pipes existed. Don't run it now: the
+-- pipes don't share its memory of loaded files, so a file could load twice.
+--
 -- Safe to rerun: COPY INTO skips files it has already loaded.
 --
 -- Every file is a full copy of its table, so after a second pipeline run a

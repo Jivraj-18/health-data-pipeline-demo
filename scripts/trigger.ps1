@@ -7,6 +7,9 @@
 # Turn it off after every demo: each window costs money and keeps the databases
 # awake.
 #
+# It stops by itself: no window starts after the time limit, which is 30 minutes
+# unless you choose another with -Minutes. Azure enforces that.
+#
 # A stopped tumbling window trigger replays every window it missed when it is
 # started again. To avoid that, "on" always makes a new trigger that starts now,
 # and first runs one copy that covers everything since the last file.
@@ -14,7 +17,8 @@
 param(
     [Parameter(Mandatory)][ValidateSet('on', 'off', 'status')][string]$Action,
     [ValidateRange(5, 1440)][int]$WindowMinutes = 5,       # 5 is the least Azure allows
-    [ValidateRange(0, 60)][int]$LookbackMinutes = 2
+    [ValidateRange(0, 60)][int]$LookbackMinutes = 2,
+    [ValidateRange(5, 240)][int]$Minutes = 30
 )
 
 $ErrorActionPreference = 'Stop'
@@ -59,17 +63,21 @@ if ($Action -eq 'on') {
         "Catching up on changes from $($last.ToString('HH:mm:ss')) on $($last.ToString('MMM d')) to $($start.ToString('HH:mm')) UTC"
     }
 
+    # Whole windows only, plus one more to collect the last changes
+    $end = $start.AddMinutes(([math]::Ceiling($Minutes / $WindowMinutes) + 2) * $WindowMinutes)
     $json = [IO.File]::ReadAllText((Join-Path $root "adf\trigger\$name.json"))
     $json = $json.Replace('{{WINDOW_MINUTES}}', "$WindowMinutes").Replace('{{LOOKBACK_MINUTES}}', "$LookbackMinutes").
-        Replace('{{START_TIME}}', $start.ToString($format))
+        Replace('{{START_TIME}}', $start.ToString($format)).Replace('{{END_TIME}}', $end.ToString($format))
     Invoke-Adf put "triggers/$name" $json | Out-Null
     Invoke-Adf post "triggers/$name/start" | Out-Null
     "First scheduled copy: about $($start.AddMinutes($WindowMinutes).AddSeconds(30).ToString('HH:mm:ss')) UTC, then every $WindowMinutes minutes"
+    "Stops by itself after the window ending $($end.ToString('HH:mm')) UTC"
 }
 elseif ($Action -eq 'off') { Stop-Trigger }
 
 $trigger = Get-Trigger
-'Trigger: ' + $(if ($trigger) { $trigger.properties.runtimeState } else { 'not created (off)' })
+$ended = $trigger -and ([datetime]$trigger.properties.typeProperties.endTime).ToUniversalTime() -lt [datetime]::UtcNow
+'Trigger: ' + $(if (-not $trigger) { 'not created (off)' } elseif ($ended) { 'finished (time limit reached)' } else { $trigger.properties.runtimeState })
 
 if ($Action -eq 'status') {
     $filter = @{ lastUpdatedAfter = [datetime]::UtcNow.AddDays(-1).ToString($format)

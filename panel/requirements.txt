@@ -1,0 +1,6 @@
+azure-identity==1.27.1
+Faker==40.83.0
+mssql-python==1.20.0
+python-dotenv
+requests
+snowflake-connector-python
