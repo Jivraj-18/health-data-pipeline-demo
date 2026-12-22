@@ -1,0 +1,5 @@
+/* Keep column names and types on one line in the data dictionary tables. */
+.md-typeset table:not([class]) td code {
+  white-space: nowrap;
+  word-break: normal;
+}

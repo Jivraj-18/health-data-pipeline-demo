@@ -1,0 +1,21 @@
+# Environment details (server names, subscription info): never published
+local/
+
+# Secrets
+.env
+.env.*
+*.env
+*secret*
+*credential*
+*password*
+*.key
+*.pem
+*.pfx
+*.p12
+*.p8
+*.publishsettings
+
+# Generated files
+.venv/
+site/
+__pycache__/
