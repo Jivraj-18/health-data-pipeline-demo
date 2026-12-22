@@ -30,6 +30,6 @@ changes saves money.
 - **A budget alert** emails us as Azure spending approaches $10 a month. It warns,
   but doesn't stop anything.
 - **Schedules are turned off after demos.** There are none yet.
-- **Close the review app after each demo.** It uses the Snowflake warehouse while
-  it's open.
+- **Close the review app and the dashboard after each demo.** They use the
+  Snowflake warehouse while they're open.
 - **Keep the warehouse's auto-suspend at 60 seconds.**

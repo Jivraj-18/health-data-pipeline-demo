@@ -1,6 +1,6 @@
 # How we link them
 
-*Steps 1 and 2 are built, and happen in [silver](silver.md). Step 3 comes next.*
+*Steps 1 and 2 happen in [silver](silver.md), and step 3 in [gold](gold.md).*
 
 ## Step 1: match the person
 

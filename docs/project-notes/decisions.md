@@ -32,6 +32,21 @@ access token. It expires, and is never published.
 | Anyone with more than one possible match goes to a person | The computer would be guessing. | Pick the closest |
 | Review decisions are stored outside silver | Silver is rebuilt often, and a rebuild must not lose people's work. | Store them in silver |
 
+## Measuring cost
+
+These definitions are written once, in gold, and used everywhere.
+
+| Decision | Why | Alternatives considered |
+|---|---|---|
+| A "stay" means an inpatient stay | Emergency and outpatient visits are short and cheap. Mixing them in makes a stay look cheaper than it is. | Count every visit |
+| Cost = the paid amount on paid claims. A denied claim counts as $0. | It is what the insurer really spent. | The billed amount |
+| Average paid per stay = total paid / **paid** stays only | It answers "when we pay for a stay, how much is it?" | Include denied stays as $0, which lowers the average |
+| Denial rate = denied / (paid + denied), shown next to the average | The average leaves denied stays out, so readers need to see how many there are. | Divide by all stays, including undecided ones |
+| Stays awaiting a payment decision are shown separately | Their cost isn't known yet. | Count them as $0 |
+| Stays awaiting person review are shown as "may be added" | Nobody has confirmed those matches. | Add them to the totals |
+| Gold has no names, birth dates, ZIP codes, or patient and member codes | Business users don't need them. | Hide them in the dashboard only |
+| Gold uses views for now | The data is small, and views are always up to date with silver. | Dynamic tables. We plan to switch when live updates arrive. |
+
 ## Ways to transfer data without Blob
 
 Almost every option stages the data somewhere on the way. The real difference

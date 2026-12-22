@@ -26,6 +26,7 @@ them so that the question can be answered.
 5. [Loading it into Snowflake](bronze.md)
 6. [Cleaning and matching it](silver.md)
 7. [How we link them](linking.md)
+8. [The answer](gold.md)
 
 !!! note "Everything here is fictional"
     Orvendale Health is an invented health system. It is not affiliated with

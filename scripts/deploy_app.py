@@ -1,14 +1,18 @@
-"""Deploy the review app to Snowflake.
+"""Deploy both Streamlit apps to Snowflake.
 
     python scripts/deploy_app.py
 
-Safe to rerun: it replaces the app's code and keeps its address.
+Safe to rerun: it replaces the apps' code and keeps their addresses.
 """
 
 from run_snowflake import ROOT, connect
 
-APP = "HEALTH_DEMO.REVIEW.REVIEW_APP"
 STAGE = "HEALTH_DEMO.REVIEW.APP_FILES"
+APPS = [
+    # name in Snowflake, file in streamlit/, title
+    ("HEALTH_DEMO.REVIEW.REVIEW_APP", "review_app.py", "Match review"),
+    ("HEALTH_DEMO.GOLD.DASHBOARD", "dashboard_app.py", "Cost dashboard"),
+]
 
 
 def main():
@@ -16,14 +20,15 @@ def main():
     try:
         cursor = connection.cursor()
         cursor.execute(f"CREATE STAGE IF NOT EXISTS {STAGE}")
-        for name in ("review_app.py", "environment.yml"):
+        for name in ["environment.yml"] + [file for _, file, _ in APPS]:
             path = (ROOT / "streamlit" / name).as_posix()
             cursor.execute(f"PUT 'file://{path}' @{STAGE} AUTO_COMPRESS = FALSE OVERWRITE = TRUE")
             print(f"Uploaded {name}")
-        cursor.execute(f"""CREATE STREAMLIT IF NOT EXISTS {APP}
-                           ROOT_LOCATION = '@{STAGE}' MAIN_FILE = 'review_app.py'
-                           QUERY_WAREHOUSE = MDF_WH TITLE = 'Match review'""")
-        print("Deployed. Open it in Snowflake: Projects > Streamlit > Match review")
+        for app, file, title in APPS:
+            cursor.execute(f"""CREATE STREAMLIT IF NOT EXISTS {app}
+                               ROOT_LOCATION = '@{STAGE}' MAIN_FILE = '{file}'
+                               QUERY_WAREHOUSE = MDF_WH TITLE = '{title}'""")
+            print(f"Deployed. Open it in Snowflake: Projects > Streamlit > {title}")
     finally:
         connection.close()
 

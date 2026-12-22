@@ -54,6 +54,7 @@ nav:
   - Bronze: bronze.md
   - Silver: silver.md
   - How we link them: linking.md
+  - Gold: gold.md
   - Project notes:
       - Decisions: project-notes/decisions.md
       - What we need from you: project-notes/what-we-need.md
