@@ -1,0 +1,17 @@
+{
+  "name": "ds_landing_files",
+  "properties": {
+    "description": "Every file in the landing container.",
+    "type": "Binary",
+    "linkedServiceName": {
+      "referenceName": "ls_blob",
+      "type": "LinkedServiceReference"
+    },
+    "typeProperties": {
+      "location": {
+        "type": "AzureBlobStorageLocation",
+        "container": "landing"
+      }
+    }
+  }
+}

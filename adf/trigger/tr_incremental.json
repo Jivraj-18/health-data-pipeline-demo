@@ -1,0 +1,23 @@
+{
+  "name": "tr_incremental",
+  "properties": {
+    "description": "Runs pl_incremental for each window of time. Started and stopped by scripts/trigger.ps1, which fills in the placeholders.",
+    "type": "TumblingWindowTrigger",
+    "pipeline": {
+      "pipelineReference": { "referenceName": "pl_incremental", "type": "PipelineReference" },
+      "parameters": {
+        "windowStart": "@trigger().outputs.windowStartTime",
+        "windowEnd": "@trigger().outputs.windowEndTime",
+        "lookbackMinutes": {{LOOKBACK_MINUTES}}
+      }
+    },
+    "typeProperties": {
+      "frequency": "Minute",
+      "interval": {{WINDOW_MINUTES}},
+      "startTime": "{{START_TIME}}",
+      "delay": "00:00:30",
+      "maxConcurrency": 1,
+      "retryPolicy": { "count": 3, "intervalInSeconds": 30 }
+    }
+  }
+}

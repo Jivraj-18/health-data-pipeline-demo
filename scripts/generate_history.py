@@ -215,12 +215,25 @@ def is_free(p, first, last):
     return all(last < a or first > b for a, b in p["busy"])
 
 
+def pick_reason(age, gender, had):
+    """A reason that suits this person. HAD holds once-only reasons already used."""
+    options = [r for r, (_, (low, high), only, *_rest) in REASONS.items()
+               if low <= age <= high and only in (None, gender) and r not in had]
+    return pick(options, [REASONS[r][0] for r in options])
+
+
+def pick_hospital(age, reason, kind):
+    if age < 18 and rng.random() < 0.75:
+        return "H04"
+    if reason in REHAB_REASONS and kind != "Emergency" and rng.random() < 0.20:
+        return "H06"
+    return pick([h[0] for h in HOSPITALS], [h[5] for h in HOSPITALS])
+
+
 def make_visit(p, admitted_now=False):
     """One believable visit for this person, or None if no free dates were found."""
     age = (END_DATE - p["birth"]).days // 365
-    options = [r for r, (_, (low, high), gender, *_rest) in REASONS.items()
-               if low <= age <= high and gender in (None, p["gender"]) and r not in p["had"]]
-    reason = pick(options, [REASONS[r][0] for r in options])
+    reason = pick_reason(age, p["gender"], p["had"])
     _, _, _, type_shares, nights, _, _ = REASONS[reason]
     kind = "Inpatient" if admitted_now else pick(
         ["Inpatient", "Emergency", "Outpatient"], type_shares)
@@ -243,13 +256,7 @@ def make_visit(p, admitted_now=False):
     else:
         return None
 
-    if age < 18 and rng.random() < 0.75:
-        hospital = "H04"
-    elif reason in REHAB_REASONS and kind != "Emergency" and rng.random() < 0.20:
-        hospital = "H06"
-    else:
-        hospital = pick([h[0] for h in HOSPITALS], [h[5] for h in HOSPITALS])
-    return add_visit(p, hospital, kind, reason, admit, discharge)
+    return add_visit(p, pick_hospital(age, reason, kind), kind, reason, admit, discharge)
 
 
 def add_visit(p, hospital, kind, reason, admit, discharge):

@@ -84,6 +84,10 @@ st.title("Match review")
 st.write("Is this hospital patient the same person as this insurance member? "
          "The computer suggests, and you decide. All data is made up.")
 
+loaded = query("SELECT loaded_at_utc FROM HEALTH_DEMO.GOLD.DATA_AS_OF")[0][0]
+if loaded:
+    st.markdown(f"**Data as of {loaded:%B} {loaded.day}, {loaded:%H:%M} UTC**")
+
 suggestions = load_suggestions()
 totals = load_totals()
 pending = [r for r in suggestions if r["NOW_STATUS"] == "pending"]

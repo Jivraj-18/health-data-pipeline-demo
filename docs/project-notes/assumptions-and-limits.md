@@ -5,7 +5,8 @@
 | Assumption or limit | Impact |
 |---|---|
 | Source rows are added or updated, never deleted. | A row deleted at the source stays in silver at its last version. |
-| Every update also changes `updated_at`. | Once we copy only changes, an update that doesn't is missed. |
+| Every update also changes `updated_at`. | A row changed without it is missed. |
+| Rows are saved within 2 minutes of their `updated_at` time. | A row saved later than that could be missed. |
 | All times are in UTC. | Local times would need converting first. |
 
 ## Matching
@@ -21,6 +22,8 @@
 
 | Assumption or limit | Impact |
 |---|---|
+| The demo runs across regions: Azure Central India to Snowflake East US 2. | The trial Azure subscription doesn't allow SQL servers in East US 2, where our Snowflake account is. A real deployment keeps everything in one region. |
+| Changes take about 5 minutes to reach the dashboard. In a 15-minute test, most took under 5 minutes and the slowest took 7. | Most of that is waiting for the 5-minute window to end. Seconds would need a streaming tool. |
 | The demo databases use Azure's free tier. | They go offline if the monthly free limit is reached. Check usage before demo day. |
 | The databases go to sleep when idle. | The first connection can fail or take a minute. Wake them before a demo. |
 | Azure Data Factory is supported, but [Microsoft's new features](https://learn.microsoft.com/en-us/fabric/data-factory/compare-fabric-data-factory-and-azure-data-factory) go to Fabric Data Factory. | It works today. A long-term project should consider Fabric. |

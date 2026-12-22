@@ -25,5 +25,8 @@ flowchart LR
 **Did everything arrive?** After each load, we compare the rows in Snowflake
 with the counts saved during the copy. For the first load, all six matched.
 
+**Who loads the files?** Nobody has to. When a file arrives, Azure tells Snowflake,
+which loads it by itself, usually within a minute.
+
 **What if we load twice?** Snowflake remembers which files it has loaded and
 skips them, so running the load again adds nothing.

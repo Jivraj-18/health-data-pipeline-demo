@@ -1,0 +1,29 @@
+{
+  "name": "pl_delete_later_files",
+  "properties": {
+    "description": "Deletes every file that reached the landing container after a given time. Used only by scripts/reset_demo.ps1.",
+    "parameters": {
+      "after": { "type": "String" }
+    },
+    "activities": [
+      {
+        "name": "Delete later files",
+        "type": "Delete",
+        "policy": { "timeout": "0.00:10:00", "retry": 1, "retryIntervalInSeconds": 30 },
+        "typeProperties": {
+          "dataset": {
+            "referenceName": "ds_landing_files",
+            "type": "DatasetReference"
+          },
+          "enableLogging": false,
+          "storeSettings": {
+            "type": "AzureBlobStorageReadSettings",
+            "recursive": true,
+            "wildcardFileName": "*.parquet",
+            "modifiedDatetimeStart": { "value": "@pipeline().parameters.after", "type": "Expression" }
+          }
+        }
+      }
+    ]
+  }
+}

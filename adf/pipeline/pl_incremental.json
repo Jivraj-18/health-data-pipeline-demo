@@ -1,0 +1,122 @@
+{
+  "name": "pl_incremental",
+  "properties": {
+    "description": "Copies only the rows changed in one window of time. Tables with no changes are skipped.",
+    "parameters": {
+      "windowStart": { "type": "String" },
+      "windowEnd": { "type": "String" },
+      "lookbackMinutes": { "type": "Int", "defaultValue": 2 },
+      "tables": {
+        "type": "Array",
+        "defaultValue": [
+          { "system": "hospital", "database": "hospital_db", "schema": "hospital", "table": "hospitals" },
+          { "system": "hospital", "database": "hospital_db", "schema": "hospital", "table": "patients" },
+          { "system": "hospital", "database": "hospital_db", "schema": "hospital", "table": "visits" },
+          { "system": "insurance", "database": "insurance_db", "schema": "insurance", "table": "plans" },
+          { "system": "insurance", "database": "insurance_db", "schema": "insurance", "table": "members" },
+          { "system": "insurance", "database": "insurance_db", "schema": "insurance", "table": "claims" }
+        ]
+      }
+    },
+    "activities": [
+      {
+        "name": "For each table",
+        "type": "ForEach",
+        "typeProperties": {
+          "items": { "value": "@pipeline().parameters.tables", "type": "Expression" },
+          "isSequential": false,
+          "batchCount": 6,
+          "activities": [
+            {
+              "name": "Count changed rows",
+              "description": "The retries give a sleeping database time to wake up.",
+              "type": "Lookup",
+              "policy": { "timeout": "0.00:10:00", "retry": 3, "retryIntervalInSeconds": 30 },
+              "userProperties": [
+                { "name": "table", "value": "@concat(item().system, '.', item().table)" }
+              ],
+              "typeProperties": {
+                "source": {
+                  "type": "AzureSqlSource",
+                  "sqlReaderQuery": {
+                    "value": "@concat('SELECT COUNT_BIG(*) AS changed FROM [', item().schema, '].[', item().table, '] WHERE updated_at >= ''', formatDateTime(addMinutes(pipeline().parameters.windowStart, mul(-1, pipeline().parameters.lookbackMinutes)), 'yyyy-MM-ddTHH:mm:ss'), ''' AND updated_at < ''', formatDateTime(pipeline().parameters.windowEnd, 'yyyy-MM-ddTHH:mm:ss'), '''')",
+                    "type": "Expression"
+                  }
+                },
+                "dataset": {
+                  "referenceName": "ds_sql_table",
+                  "type": "DatasetReference",
+                  "parameters": {
+                    "database": { "value": "@item().database", "type": "Expression" },
+                    "schema": { "value": "@item().schema", "type": "Expression" },
+                    "table": { "value": "@item().table", "type": "Expression" }
+                  }
+                },
+                "firstRowOnly": true
+              }
+            },
+            {
+              "name": "If anything changed",
+              "type": "IfCondition",
+              "dependsOn": [
+                { "activity": "Count changed rows", "dependencyConditions": [ "Succeeded" ] }
+              ],
+              "typeProperties": {
+                "expression": {
+                  "value": "@greater(int(activity('Count changed rows').output.firstRow.changed), 0)",
+                  "type": "Expression"
+                },
+                "ifTrueActivities": [
+                  {
+                    "name": "Copy changed rows",
+                    "type": "Copy",
+                    "policy": { "timeout": "0.00:10:00", "retry": 2, "retryIntervalInSeconds": 30 },
+                    "userProperties": [
+                      { "name": "table", "value": "@concat(item().system, '.', item().table)" }
+                    ],
+                    "inputs": [
+                      {
+                        "referenceName": "ds_sql_table",
+                        "type": "DatasetReference",
+                        "parameters": {
+                          "database": { "value": "@item().database", "type": "Expression" },
+                          "schema": { "value": "@item().schema", "type": "Expression" },
+                          "table": { "value": "@item().table", "type": "Expression" }
+                        }
+                      }
+                    ],
+                    "outputs": [
+                      {
+                        "referenceName": "ds_parquet",
+                        "type": "DatasetReference",
+                        "parameters": {
+                          "folder": { "value": "@concat(item().system, '/', item().table)", "type": "Expression" },
+                          "file": { "value": "@concat(formatDateTime(pipeline().parameters.windowEnd, 'yyyy-MM-ddTHHmmss'), '.parquet')", "type": "Expression" }
+                        }
+                      }
+                    ],
+                    "typeProperties": {
+                      "source": {
+                        "type": "AzureSqlSource",
+                        "sqlReaderQuery": {
+                          "value": "@concat('SELECT * FROM [', item().schema, '].[', item().table, '] WHERE updated_at >= ''', formatDateTime(addMinutes(pipeline().parameters.windowStart, mul(-1, pipeline().parameters.lookbackMinutes)), 'yyyy-MM-ddTHH:mm:ss'), ''' AND updated_at < ''', formatDateTime(pipeline().parameters.windowEnd, 'yyyy-MM-ddTHH:mm:ss'), '''')",
+                          "type": "Expression"
+                        }
+                      },
+                      "sink": {
+                        "type": "ParquetSink",
+                        "storeSettings": { "type": "AzureBlobStorageWriteSettings" },
+                        "formatSettings": { "type": "ParquetWriteSettings" }
+                      },
+                      "dataIntegrationUnits": 2
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

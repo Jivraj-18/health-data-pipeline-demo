@@ -41,12 +41,15 @@ def connect():
 
 
 def main():
-    if len(sys.argv) != 2:
-        raise SystemExit("Usage: python scripts/run_snowflake.py <file.sql>")
+    if len(sys.argv) < 2:
+        raise SystemExit("Usage: python scripts/run_snowflake.py <file.sql> [NAME=value ...]")
     sql = Path(sys.argv[1]).read_text(encoding="utf-8")
     for placeholder, label in PLACEHOLDERS.items():
         if placeholder in sql:
             sql = sql.replace(placeholder, setting(label))
+    for extra in sys.argv[2:]:
+        name, value = extra.split("=", 1)
+        sql = sql.replace("{{" + name + "}}", value)
     if unknown := re.search(r"\{\{\w+\}\}", sql):
         raise SystemExit(f"Unknown placeholder: {unknown.group()}")
 

@@ -30,7 +30,9 @@ are reviewed.
 
 ## The dashboard
 
-The dashboard has two pages:
+The dashboard shows when its data was loaded, and refreshes itself every minute
+while it's open. During a live demo, a change at the source takes about 5 minutes
+to appear. It has two pages:
 
 - **Answers** shows the numbers above for any reason, then compares reasons,
   hospitals and months. September and December are marked as partial months,

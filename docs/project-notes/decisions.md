@@ -6,9 +6,14 @@
 |---|---|---|
 | Azure Data Factory and Blob Storage | Each step is visible, and the files are a record we can reload from without touching the source systems. | Snowflake Openflow. It isn't available on a trial without adding payment details or Snowflake's approval. A production project should evaluate it. |
 | Parquet files, one new file per run, never overwritten | Compact, keeps data types, and older copies stay available. | CSV files, or replacing the same file each time |
-| *Planned:* find new and updated rows by their `updated_at` time | Copies only what changed. Today, every run copies everything. | SQL Server Change Tracking or change data capture (CDC) |
+| Find new and updated rows by their `updated_at` time | Copies only what changed. | SQL Server Change Tracking or change data capture (CDC) |
+| Copy changes in fixed 5-minute windows (a "tumbling window" trigger) | Azure remembers which windows are done and retries failed ones. 5 minutes is the shortest it allows. | Keep our own table of the last time copied, which we would have to maintain |
+| Overlap the windows by 2 minutes | Rows saved a moment late aren't missed. Silver removes the repeats. | No overlap |
+| Start the trigger fresh each time, with one catch-up copy | A stopped trigger replays every window it missed, which could mean hundreds of runs. | Restart the old trigger |
+| Snowflake loads files when Azure says they have arrived (Snowpipe) | Nothing runs, or costs, while no files arrive. | Check for files on a timer |
+| Rebuild silver with a task that starts when new rows arrive | It reuses the tested build, keeps the checks in one place, and runs only when needed. | Dynamic tables, which refresh by themselves but would mean rewriting the build |
 | Deletes are out of scope for now | An `updated_at` time can't show that a row was deleted. | Change Tracking or CDC, which record deletes |
-| Azure region: Central India | Azure blocked new SQL servers for our subscription in East US 2. Snowflake also runs in Central India, although the demo's own account is in the US. | West US 3 |
+| The demo runs across regions: Azure Central India to Snowflake East US 2 | The trial Azure subscription doesn't allow SQL servers in East US 2, where our Snowflake account is. A real deployment keeps everything in one region. | West US 3, which was available but is still a different region |
 
 ## Security
 
@@ -24,7 +29,9 @@ access token. It expires, and is never published.
 
 | Decision | Why | Alternatives considered |
 |---|---|---|
-| Made-up data uses a fixed seed and fixed dates | Every rerun gives identical data. | Random data, or dates counted back from today |
+| The made-up history uses a fixed seed and fixed dates | Every reset gives identical data. | Random data, or dates counted back from today |
+| Live activity comes from a small program in Azure | It works without anyone's laptop, and can be switched on and off. | A script on a laptop |
+| Half of new inpatient stays are recorded when the patient leaves | Otherwise no finished stay could appear during a short demo. | Record every stay on admission only |
 | Silver keeps the latest version of each row, not the latest file | It still works when a file holds only the changes. | Use only the newest file |
 | Bad rows are set aside with a reason, never deleted | They can be fixed at the source, and every raw row is accounted for: raw = clean + rejected. Older versions of a row are counted separately. | Delete them, or fix them silently |
 | Only exact matches are automatic | A wrong match mixes up two people's records. | Accept near matches automatically |
@@ -45,7 +52,7 @@ These definitions are written once, in gold, and used everywhere.
 | Stays awaiting a payment decision are shown separately | Their cost isn't known yet. | Count them as $0 |
 | Stays awaiting person review are shown as "may be added" | Nobody has confirmed those matches. | Add them to the totals |
 | Gold has no names, birth dates, ZIP codes, or patient and member codes | Business users don't need them. | Hide them in the dashboard only |
-| Gold uses views for now | The data is small, and views are always up to date with silver. | Dynamic tables. We plan to switch when live updates arrive. |
+| Gold uses views | The data is small, and views are always up to date with silver. | Dynamic tables, worth considering if the data grows |
 
 ## Ways to transfer data without Blob
 

@@ -25,8 +25,9 @@ reason, never deleted, so that someone can fix them at the source.
 | A claim with a negative amount | 2 |
 | A visit that ends before it begins | 2 |
 
-Every raw row must end up either clean or rejected. The build checks this for
-each table every time it runs.
+Every raw row must end up clean, rejected, or replaced by a newer version of
+itself. The build checks this for each table every time it runs. It runs by itself
+whenever new rows arrive.
 
 ## Matching people
 

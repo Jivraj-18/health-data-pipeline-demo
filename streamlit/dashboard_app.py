@@ -13,6 +13,7 @@ import streamlit as st
 from snowflake.snowpark.context import get_active_session
 
 GOLD = "HEALTH_DEMO.GOLD"
+REFRESH_SECONDS = 60      # the page updates itself while it is open
 VISIT_TYPE = "Inpatient"
 
 st.set_page_config(page_title="Cost dashboard", layout="wide")
@@ -206,8 +207,17 @@ st.caption("Orvendale Health is fictional, and all data is made up.")
 # Larger tables, so they can be read from across a room
 st.markdown("<style>[data-testid='stMarkdownContainer'] table {font-size:1.15rem}</style>", unsafe_allow_html=True)
 
-page_answers, page_trust = st.tabs(["Answers", "Can you trust this?"])
-with page_answers:
-    answers()
-with page_trust:
-    trust()
+
+@st.fragment(run_every=REFRESH_SECONDS)
+def page():
+    loaded = query(f"SELECT loaded_at_utc FROM {GOLD}.DATA_AS_OF")[0]["LOADED_AT_UTC"]
+    if loaded:
+        st.markdown(f"**Data as of {loaded:%B} {loaded.day}, {loaded:%H:%M} UTC**")
+    page_answers, page_trust = st.tabs(["Answers", "Can you trust this?"])
+    with page_answers:
+        answers()
+    with page_trust:
+        trust()
+
+
+page()
