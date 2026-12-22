@@ -1,0 +1,41 @@
+# How we will link them
+
+*This is the plan. The linking will happen in Snowflake and hasn't been built
+yet.*
+
+## Step 1: match the person
+
+The two systems use different codes for the same person, but both hold a name,
+birth date and ZIP code.
+
+| | Code | Name | Birth date | ZIP code |
+|---|---|---|---|---|
+| **Hospital** | P000123 | Katherine Jones | 1980-04-12 | 00001 |
+| **Insurer** | M000884 | Kathy Jones | 1980-04-12 | 00001 |
+
+If everything agrees, it's a match. If only the first name differs, as it does
+here, a person checks it. Confirmed matches go into a small new table:
+
+```mermaid
+flowchart LR
+  P["<b>Hospital</b><br/>patient P000123"] --> X["<b>Matching table</b><br/>P000123 = M000884"]
+  M["<b>Insurer</b><br/>member M000884"] --> X
+```
+
+## Step 2: match the stay
+
+A claim belongs to a visit when it has the same person, the same hospital and a
+date within the stay. Hospitals are easy to match, because both systems use the
+hospital's national ID number.
+
+## Step 3: put them side by side
+
+| Reason for visit | Length of stay | Plan | Paid |
+|---|---|---|---|
+| Pneumonia | 2 days | Silver Plan | $14,200 |
+| *from the hospital* | *from the hospital* | *from the insurer* | *from the insurer* |
+
+Neither system could produce this row alone.
+
+Some records won't match, and that is expected. Some patients have other
+insurance, and some members are treated at hospitals that Riverbend doesn't own.

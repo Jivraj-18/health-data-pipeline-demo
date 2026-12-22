@@ -1,7 +1,8 @@
 # Health data pipeline demo
 
-A demo that copies data from two hospital source systems in Azure SQL into
-Snowflake, where it is cleaned up and made ready for a dashboard.
+A demo that copies data from a hospital system and a health insurance system in
+Azure SQL into Snowflake, where the two are cleaned up, linked and made ready
+for a dashboard.
 
 Riverbend Health is a fictional health system. It is not affiliated with any
 real organization, and the demo never uses real patient data.
@@ -14,8 +15,8 @@ repository's **About** panel, or read the pages here, starting with
 
 ## What exists today
 
-- Table definitions for the hospital system: [sources/ehr/schema.sql](sources/ehr/schema.sql)
-- Table definitions for the billing system: [sources/billing/schema.sql](sources/billing/schema.sql)
+- Table definitions for the hospital system: [sources/hospital/schema.sql](sources/hospital/schema.sql)
+- Table definitions for the insurance system: [sources/insurance/schema.sql](sources/insurance/schema.sql)
 
 The copy into Snowflake comes in later steps.
 

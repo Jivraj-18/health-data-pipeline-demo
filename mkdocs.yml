@@ -1,5 +1,5 @@
 site_name: Riverbend Health data pipeline demo
-site_description: A demo pipeline from two fictional hospital source systems to Snowflake.
+site_description: A demo pipeline from a fictional hospital system and health insurer to Snowflake.
 # The publishing workflow supplies the address, so it isn't written here.
 site_url: !ENV [SITE_URL, ""]
 
@@ -36,7 +36,7 @@ markdown_extensions:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
-  # Lets a page show lines from a file, such as sources/ehr/schema.sql.
+  # Lets a page show lines from a file, such as sources/hospital/schema.sql.
   - pymdownx.snippets:
       base_path: [!relative $config_dir]
       check_paths: true
@@ -47,15 +47,6 @@ validation:
 
 nav:
   - Home: index.md
-  - Source systems:
-      - Overview: sources/overview.md
-      - Hospital system: sources/hospital-system.md
-      - Billing system: sources/billing-system.md
-  - Pipeline:
-      - Ingestion: pipeline/ingestion.md
-      - Bronze: pipeline/bronze.md
-      - Silver: pipeline/silver.md
-      - Gold: pipeline/gold.md
-      - Monitoring and failures: pipeline/monitoring-and-failures.md
-  - Settings: settings.md
-  - How it's built: how-its-built.md
+  - Hospital system: sources/hospital-system.md
+  - Insurance system: sources/insurance-system.md
+  - How we will link them: linking.md
