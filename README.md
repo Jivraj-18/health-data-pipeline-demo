@@ -4,7 +4,7 @@ A demo that copies data from a hospital system and a health insurance system in
 Azure SQL into Snowflake, where the two are cleaned up, linked and made ready
 for a dashboard.
 
-Riverbend Health is a fictional health system. It is not affiliated with any
+Orvendale Health is a fictional health system. It is not affiliated with any
 real organization, and the demo never uses real patient data.
 
 ## Documentation

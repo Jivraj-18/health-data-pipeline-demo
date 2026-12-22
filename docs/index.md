@@ -1,6 +1,6 @@
-# Riverbend Health data pipeline demo
+# Orvendale Health data pipeline demo
 
-Riverbend Health runs **hospitals** and also sells **health insurance**. Each
+Orvendale Health runs **hospitals** and also sells **health insurance**. Each
 business has its own system, and the two don't talk to each other.
 
 ```mermaid
@@ -25,5 +25,5 @@ them so that the question can be answered.
 4. [How we will link them](linking.md)
 
 !!! note "Everything here is fictional"
-    Riverbend Health is an invented health system. It is not affiliated with
+    Orvendale Health is an invented health system. It is not affiliated with
     any real organization, and the demo never uses real patient data.

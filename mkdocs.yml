@@ -1,4 +1,4 @@
-site_name: Riverbend Health data pipeline demo
+site_name: Orvendale Health data pipeline demo
 site_description: A demo pipeline from a fictional hospital system and health insurer to Snowflake.
 # The publishing workflow supplies the address, so it isn't written here.
 site_url: !ENV [SITE_URL, ""]

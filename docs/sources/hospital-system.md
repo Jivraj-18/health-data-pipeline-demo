@@ -13,14 +13,14 @@ flowchart TB
 
 ## An example
 
-> Katherine Jones was admitted to Riverbend General Hospital with pneumonia on
+> Katherine Jones was admitted to Quenlow General Hospital with pneumonia on
 > November 8 and went home on November 10.
 
 The system stores that as one row in `visits`:
 
 | visit_id | patient_id | hospital_id | admit_date | discharge_date | visit_reason |
 |---|---|---|---|---|---|
-| V00002602 | P001964 | H01 | 2026-11-08 | 2026-11-10 | Pneumonia |
+| V00002649 | P001964 | H01 | 2026-11-08 | 2026-11-10 | Pneumonia |
 
 `P001964` is Katherine's row in `patients`, and `H01` is the hospital's row in
 `hospitals`. Nothing here says what the stay cost the insurer.
@@ -44,8 +44,8 @@ Click a table to see its columns.
     | `birth_date` | `DATE` | The patient's date of birth. | 1980-04-12 | Yes |
     | `gender` | `CHAR(1)` | A one-letter code for the patient's gender. Can be blank. | F | Yes |
     | `zip_code` | `VARCHAR(10)` | The postal code of the patient's home address. Can be blank. | 00001 | Yes |
-    | `created_at` | `DATETIME2(3)` | When this row was first added, in UTC (universal time). | 2026-09-09 16:34:24.000 | No |
-    | `updated_at` | `DATETIME2(3)` | When this row last changed, in UTC. | 2026-09-09 16:34:24.000 | No |
+    | `created_at` | `DATETIME2(3)` | When this row was first added, in UTC (universal time). | 2026-11-08 15:08:09.000 | No |
+    | `updated_at` | `DATETIME2(3)` | When this row last changed, in UTC. | 2026-11-08 15:08:09.000 | No |
 
     ??? note "SQL definition: patients"
         ```sql
@@ -59,7 +59,7 @@ Click a table to see its columns.
     |---|---|---|---|---|
     | `hospital_id` | `VARCHAR(10)` | The hospital system's own code for this hospital. | H01 | No |
     | `npi` | `CHAR(10)` | The hospital's National Provider Identifier, a US-wide ID number that insurers use too. | 9000000001 | No |
-    | `hospital_name` | `VARCHAR(100)` | The hospital's full name. | Riverbend General Hospital | No |
+    | `hospital_name` | `VARCHAR(100)` | The hospital's full name. | Quenlow General Hospital | No |
     | `city` | `VARCHAR(50)` | The city the hospital is in. | Alderwick | No |
     | `beds` | `INT` | How many beds the hospital has. Can be blank. | 420 | No |
     | `created_at` | `DATETIME2(3)` | When this row was first added, in UTC. | 2023-01-03 09:00:00.000 | No |
@@ -76,7 +76,7 @@ Click a table to see its columns.
 
     | Column | Type | Meaning in plain English | Example value | Patient info? |
     |---|---|---|---|---|
-    | `visit_id` | `VARCHAR(12)` | The unique code for this visit. | V00002602 | Yes |
+    | `visit_id` | `VARCHAR(12)` | The unique code for this visit. | V00002649 | Yes |
     | `patient_id` | `VARCHAR(10)` | Who the visit was for. Matches a row in `patients`. | P001964 | Yes |
     | `hospital_id` | `VARCHAR(10)` | Where it took place. Matches a row in `hospitals`. | H01 | Yes |
     | `admit_date` | `DATE` | The day the visit began. | 2026-11-08 | Yes |

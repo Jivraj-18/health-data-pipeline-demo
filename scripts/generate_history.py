@@ -37,7 +37,7 @@ INSURER_ONLY = 500
 # Activity
 VISITS = 5000
 STILL_ADMITTED = 12              # recent inpatients with no discharge date
-OUTSIDE_CLAIMS = 300             # claims from hospitals Riverbend doesn't own
+OUTSIDE_CLAIMS = 300             # claims from hospitals Orvendale doesn't own
 DENIED_SHARE = 0.15
 PENDING_SHARE = 0.10             # the rest are Paid
 PENDING_RECENT_SHARE = 0.85      # how much of Pending falls in the last 2 weeks
@@ -52,12 +52,12 @@ ERR_DISCHARGE_BEFORE_ADMIT = 2   # visits that end before they begin
 
 # id, NPI (real ones start with 1 or 2), name, city, beds, share of visits
 HOSPITALS = [
-    ("H01", "9000000001", "Riverbend General Hospital", "Alderwick", 420, 35),
-    ("H02", "9000000002", "Lakeside Medical Center", "Stonemere", 310, 25),
-    ("H03", "9000000003", "Northgate Community Hospital", "Fernhollow", 140, 15),
-    ("H04", "9000000004", "Hillcrest Children's Hospital", "Alderwick", 160, 0),
-    ("H05", "9000000005", "Cedar Valley Hospital", "Quillport", 180, 25),
-    ("H06", "9000000006", "Westbrook Rehabilitation Center", "Larkhaven", 80, 0),
+    ("H01", "9000000001", "Quenlow General Hospital", "Alderwick", 420, 35),
+    ("H02", "9000000002", "Vostrel Medical Center", "Stonemere", 310, 25),
+    ("H03", "9000000003", "Tamrith Community Hospital", "Fernhollow", 140, 15),
+    ("H04", "9000000004", "Pellowick Children's Hospital", "Alderwick", 160, 0),
+    ("H05", "9000000005", "Brindlemoor Hospital", "Quillport", 180, 25),
+    ("H06", "9000000006", "Zelkwood Rehabilitation Center", "Larkhaven", 80, 0),
 ]
 OUTSIDE_NPIS = ["9000000101", "9000000102", "9000000103"]
 
@@ -72,16 +72,16 @@ PLANS = [
 # (inpatient, emergency, outpatient), nights in hospital, inpatient bill
 # (base, per night), same-day bill range
 REASONS = {
-    "Pneumonia":        (24, (1, 99), None, (65, 25, 10), (2, 7), (8000, 4500), (600, 2800)),
-    "Heart failure":    (10, (50, 99), None, (60, 20, 20), (3, 8), (10000, 5000), (700, 3500)),
-    "Childbirth":       (8, (18, 44), "F", (100, 0, 0), (1, 4), (9000, 3000), None),
-    "Hip replacement":  (6, (55, 95), None, (85, 0, 15), (1, 4), (32000, 5000), (22000, 32000)),
-    "Chest pain":       (16, (18, 99), None, (10, 65, 25), (1, 2), (7000, 4000), (900, 4500)),
-    "Asthma":           (12, (2, 70), None, (15, 40, 45), (1, 3), (5000, 3000), (250, 1800)),
-    "Fracture":         (12, (3, 99), None, (20, 45, 35), (1, 5), (12000, 4000), (500, 3500)),
-    "Appendicitis":     (4, (5, 70), None, (100, 0, 0), (1, 3), (18000, 4000), None),
-    "Sepsis":           (4, (1, 99), None, (100, 0, 0), (5, 14), (20000, 6500), None),
-    "COPD flare-up":    (8, (45, 99), None, (45, 35, 20), (2, 6), (7500, 4000), (500, 2500)),
+    "Pneumonia":        (6.5, (1, 99), None, (65, 25, 10), (2, 7), (8000, 4500), (600, 2800)),
+    "Heart failure":    (20, (50, 99), None, (60, 20, 20), (3, 8), (10000, 5000), (700, 3500)),
+    "Childbirth":       (24, (18, 44), "F", (100, 0, 0), (1, 4), (9000, 3000), None),
+    "Hip replacement":  (14, (55, 95), None, (85, 0, 15), (1, 4), (32000, 5000), (22000, 32000)),
+    "Chest pain":       (21, (18, 99), None, (10, 65, 25), (1, 2), (7000, 4000), (900, 4500)),
+    "Asthma":           (13, (2, 70), None, (15, 40, 45), (1, 3), (5000, 3000), (250, 1800)),
+    "Fracture":         (15, (3, 99), None, (20, 45, 35), (1, 5), (12000, 4000), (500, 3500)),
+    "Appendicitis":     (5, (5, 70), None, (100, 0, 0), (1, 3), (18000, 4000), None),
+    "Sepsis":           (2, (1, 99), None, (100, 0, 0), (5, 14), (20000, 6500), None),
+    "COPD flare-up":    (14, (45, 99), None, (45, 35, 20), (2, 6), (7500, 4000), (500, 2500)),
 }
 ONCE_ONLY = {"Childbirth", "Hip replacement", "Appendicitis"}
 REHAB_REASONS = {"Hip replacement", "Fracture"}

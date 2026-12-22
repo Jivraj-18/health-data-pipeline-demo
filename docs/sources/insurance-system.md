@@ -21,7 +21,7 @@ The system stores that as one row in `claims`:
 
 | claim_id | member_id | service_date | billed_amount | paid_amount |
 |---|---|---|---|---|
-| C00001469 | M000808 | 2026-11-08 | 18400.00 | 14200.00 |
+| C00001508 | M000808 | 2026-11-08 | 18400.00 | 14200.00 |
 
 `M000808` is Kathy's row in `members`. Nothing in this database says why she
 needed care.
@@ -64,8 +64,8 @@ Click a table to see its columns.
     | `plan_id` | `VARCHAR(10)` | The member's plan. Matches a row in `plans`. | PL-02 | Yes |
     | `coverage_start` | `DATE` | The first day of coverage. | 2023-10-01 | Yes |
     | `coverage_end` | `DATE` | The last day of coverage. Blank means still covered. | *(blank)* | Yes |
-    | `created_at` | `DATETIME2(3)` | When this row was first added, in UTC. | 2023-09-23 16:23:42.000 | No |
-    | `updated_at` | `DATETIME2(3)` | When this row last changed, in UTC. | 2023-09-23 16:23:42.000 | No |
+    | `created_at` | `DATETIME2(3)` | When this row was first added, in UTC. | 2023-09-27 15:17:20.000 | No |
+    | `updated_at` | `DATETIME2(3)` | When this row last changed, in UTC. | 2023-09-27 15:17:20.000 | No |
 
     ??? note "SQL definition: members"
         ```sql
@@ -81,15 +81,15 @@ Click a table to see its columns.
 
     | Column | Type | Meaning in plain English | Example value | Patient info? |
     |---|---|---|---|---|
-    | `claim_id` | `VARCHAR(12)` | The claim's code. Should be unique, but duplicates are possible. | C00001469 | Yes |
+    | `claim_id` | `VARCHAR(12)` | The claim's code. Should be unique, but duplicates are possible. | C00001508 | Yes |
     | `member_id` | `VARCHAR(10)` | Whose care it was. Should match a row in `members`, but isn't checked. | M000808 | Yes |
-    | `provider_npi` | `CHAR(10)` | The national ID number of the hospital that gave the care. It may be a hospital that Riverbend doesn't own. | 9000000001 | Yes |
+    | `provider_npi` | `CHAR(10)` | The national ID number of the hospital that gave the care. It may be a hospital that Orvendale doesn't own. | 9000000001 | Yes |
     | `service_date` | `DATE` | The day the care began. | 2026-11-08 | Yes |
     | `billed_amount` | `DECIMAL(12,2)` | How much the hospital charged. | 18400.00 | Yes |
     | `paid_amount` | `DECIMAL(12,2)` | How much the insurer paid. | 14200.00 | Yes |
     | `claim_status` | `VARCHAR(10)` | Pending, Paid or Denied. | Paid | Yes |
-    | `created_at` | `DATETIME2(3)` | When this row was first added, in UTC. | 2026-11-14 10:52:04.000 | No |
-    | `updated_at` | `DATETIME2(3)` | When this row last changed, in UTC. | 2026-11-17 15:52:04.000 | No |
+    | `created_at` | `DATETIME2(3)` | When this row was first added, in UTC. | 2026-11-14 12:15:48.000 | No |
+    | `updated_at` | `DATETIME2(3)` | When this row last changed, in UTC. | 2026-12-04 15:15:48.000 | No |
 
     ??? note "SQL definition: claims"
         ```sql
