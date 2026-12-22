@@ -1,0 +1,54 @@
+# Decisions
+
+## Moving the data
+
+| Decision | Why | Alternatives considered |
+|---|---|---|
+| Azure Data Factory and Blob Storage | Each step is visible, and the files are a record we can reload from without touching the source systems. | Snowflake Openflow. It isn't available on a trial without adding payment details or Snowflake's approval. A production project should evaluate it. |
+| Parquet files, one new file per run, never overwritten | Compact, keeps data types, and older copies stay available. | CSV files, or replacing the same file each time |
+| *Planned:* find new and updated rows by their `updated_at` time | Copies only what changed. Today, every run copies everything. | SQL Server Change Tracking or change data capture (CDC) |
+| Deletes are out of scope for now | An `updated_at` time can't show that a row was deleted. | Change Tracking or CDC, which record deletes |
+| Azure region: Central India | Azure blocked new SQL servers for our subscription in East US 2. Snowflake also runs in Central India, although the demo's own account is in the US. | West US 3 |
+
+## Security
+
+| Decision | Why | Alternatives considered |
+|---|---|---|
+| No passwords between systems: Microsoft sign-in and managed identities | There is no password or key to leak or replace. | Database passwords, storage keys |
+| Data Factory definitions are kept in this project with placeholders | Server names stay private. | Data Factory's built-in Git link, which would publish them |
+
+One exception: the scripts that run Snowflake SQL sign in with a personal
+access token. It expires, and is never published.
+
+## Data quality and matching
+
+| Decision | Why | Alternatives considered |
+|---|---|---|
+| Made-up data uses a fixed seed and fixed dates | Every rerun gives identical data. | Random data, or dates counted back from today |
+| Silver keeps the latest version of each row, not the latest file | It still works when a file holds only the changes. | Use only the newest file |
+| Bad rows are set aside with a reason, never deleted | They can be fixed at the source, and every raw row is accounted for: raw = clean + rejected. Older versions of a row are counted separately. | Delete them, or fix them silently |
+| Only exact matches are automatic | A wrong match mixes up two people's records. | Accept near matches automatically |
+| Near matches are suggestions that a person approves or rejects | People can judge what a rule can't. | Ignore them |
+| Anyone with more than one possible match goes to a person | The computer would be guessing. | Pick the closest |
+| Review decisions are stored outside silver | Silver is rebuilt often, and a rebuild must not lose people's work. | Store them in silver |
+
+## Ways to transfer data without Blob
+
+Almost every option stages the data somewhere on the way. The real difference
+is **who manages that staging area**.
+
+| Option | How it works | Who manages the staging | Main trade-off |
+|---|---|---|---|
+| **Data Factory and Blob** (our choice) | Copies tables to files, which Snowflake then loads. | We do | More parts to set up, but every step is visible and the files can be reloaded. |
+| [Snowflake Openflow](https://docs.snowflake.com/en/user-guide/data-integration/openflow/connectors/sql-server/about) | Snowflake's own service. It reads changes from SQL Server and streams them in. | Snowflake. No files to look after. | Fewer parts, but tables need primary keys, change tracking must be turned on at the source, and it isn't included in a free trial. |
+| Managed tools: [Fivetran](https://fivetran.com/docs/destinations/snowflake/troubleshooting/internal-vs-external-staging), [Qlik Replicate](https://help.qlik.com/en-US/replicate/November2025/Content/Replicate/Main/Snowflake-Target/Snowflake-target-prerequisites.htm), [Airbyte](https://docs.airbyte.com/integrations/destinations/snowflake), [Matillion](https://docs.matillion.com/metl/docs/2975446/) | A bought tool connects to both ends and runs the copies. | Mostly the tool. Fivetran uses its own storage. Airbyte uses Snowflake's. Qlik and Matillion can use Snowflake's or yours. | Quick to start, but there is a license to pay for and another company may handle the data. |
+| [Python script](https://docs.snowflake.com/en/developer-guide/python-connector/python-connector-api) with Snowflake's connector | Our own code reads the tables and sends them to Snowflake. | The connector, using a temporary Snowflake stage | Cheap and flexible, but we would build and maintain the scheduling, retries and alerts. |
+| [Snowpipe Streaming](https://docs.snowflake.com/en/user-guide/snowpipe-streaming/data-load-snowpipe-streaming-overview) | An application sends rows straight into Snowflake tables. | Nobody. There are no staging files. | Data arrives within seconds, but something still has to read the source and send the rows. |
+| Kafka and [Debezium](https://debezium.io/documentation/reference/stable/connectors/sqlserver.html) | Debezium reads every change, including deletes. Kafka passes them to Snowflake. | We do. Kafka holds the changes. | Best for constant change and many receivers, but the most to run. CDC must be turned on at the source. |
+
+**Why Data Factory and Blob?** For this demo, being able to see and explain each
+step matters more than having the fewest parts. It runs on a trial account, costs
+cents, and leaves a file for every copy.
+
+*Tool details checked in December 2026. These products change often, so check
+again before choosing one.*

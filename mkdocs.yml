@@ -54,4 +54,9 @@ nav:
   - Bronze: bronze.md
   - Silver: silver.md
   - How we link them: linking.md
-  - Project notes: project-notes.md
+  - Project notes:
+      - Decisions: project-notes/decisions.md
+      - What we need from you: project-notes/what-we-need.md
+      - Assumptions and limits: project-notes/assumptions-and-limits.md
+      - Costs: project-notes/costs.md
+      - Open questions: project-notes/open-questions.md
