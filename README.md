@@ -19,8 +19,9 @@ repository's **About** panel, or read the pages here, starting with
 - Table definitions for the insurance system: [sources/insurance/schema.sql](sources/insurance/schema.sql)
 - A script that fills both with made-up data: [scripts/generate_history.py](scripts/generate_history.py)
 - The Data Factory pipeline that copies both into Blob Storage: [adf/](adf), deployed with [scripts/deploy_adf.ps1](scripts/deploy_adf.ps1)
+- The SQL that loads the files into Snowflake: [snowflake/](snowflake), run with [scripts/run_snowflake.py](scripts/run_snowflake.py)
 
-Loading into Snowflake comes in later steps.
+Cleaning and linking the data comes in later steps.
 
 ## Preview the docs on your own computer
 

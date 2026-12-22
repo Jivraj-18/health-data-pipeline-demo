@@ -51,4 +51,5 @@ nav:
   - Insurance system: sources/insurance-system.md
   - The made-up data: made-up-data.md
   - Ingestion: ingestion.md
+  - Bronze: bronze.md
   - How we will link them: linking.md
