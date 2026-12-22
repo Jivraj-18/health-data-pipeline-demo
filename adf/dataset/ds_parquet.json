@@ -1,0 +1,25 @@
+{
+  "name": "ds_parquet",
+  "properties": {
+    "description": "One Parquet file in the landing container.",
+    "type": "Parquet",
+    "linkedServiceName": {
+      "referenceName": "ls_blob",
+      "type": "LinkedServiceReference"
+    },
+    "parameters": {
+      "folder": { "type": "String" },
+      "file": { "type": "String" }
+    },
+    "schema": [],
+    "typeProperties": {
+      "location": {
+        "type": "AzureBlobStorageLocation",
+        "container": "landing",
+        "folderPath": { "value": "@dataset().folder", "type": "Expression" },
+        "fileName": { "value": "@dataset().file", "type": "Expression" }
+      },
+      "compressionCodec": "snappy"
+    }
+  }
+}

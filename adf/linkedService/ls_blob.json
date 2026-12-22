@@ -1,0 +1,11 @@
+{
+  "name": "ls_blob",
+  "properties": {
+    "description": "Blob Storage. Signs in with the Data Factory's managed identity.",
+    "type": "AzureBlobStorage",
+    "typeProperties": {
+      "serviceEndpoint": "https://{{STORAGE_ACCOUNT}}.blob.core.windows.net/",
+      "accountKind": "StorageV2"
+    }
+  }
+}

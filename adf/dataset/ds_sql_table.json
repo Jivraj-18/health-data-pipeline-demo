@@ -1,0 +1,24 @@
+{
+  "name": "ds_sql_table",
+  "properties": {
+    "description": "Any table in either source database.",
+    "type": "AzureSqlTable",
+    "linkedServiceName": {
+      "referenceName": "ls_azure_sql",
+      "type": "LinkedServiceReference",
+      "parameters": {
+        "database": { "value": "@dataset().database", "type": "Expression" }
+      }
+    },
+    "parameters": {
+      "database": { "type": "String" },
+      "schema": { "type": "String" },
+      "table": { "type": "String" }
+    },
+    "schema": [],
+    "typeProperties": {
+      "schema": { "value": "@dataset().schema", "type": "Expression" },
+      "table": { "value": "@dataset().table", "type": "Expression" }
+    }
+  }
+}

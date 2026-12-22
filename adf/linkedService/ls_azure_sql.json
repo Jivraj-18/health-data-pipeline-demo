@@ -1,0 +1,17 @@
+{
+  "name": "ls_azure_sql",
+  "properties": {
+    "description": "Either source database. Signs in with the Data Factory's managed identity.",
+    "type": "AzureSqlDatabase",
+    "parameters": {
+      "database": { "type": "String" }
+    },
+    "typeProperties": {
+      "server": "{{SQL_SERVER}}",
+      "database": "@{linkedService().database}",
+      "encrypt": "mandatory",
+      "trustServerCertificate": false,
+      "authenticationType": "SystemAssignedManagedIdentity"
+    }
+  }
+}
