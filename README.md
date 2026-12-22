@@ -20,8 +20,9 @@ repository's **About** panel, or read the pages here, starting with
 - A script that fills both with made-up data: [scripts/generate_history.py](scripts/generate_history.py)
 - The Data Factory pipeline that copies both into Blob Storage: [adf/](adf), deployed with [scripts/deploy_adf.ps1](scripts/deploy_adf.ps1)
 - The SQL that loads the files into Snowflake: [snowflake/](snowflake), run with [scripts/run_snowflake.py](scripts/run_snowflake.py)
+- The app for reviewing suggested matches: [streamlit/review_app.py](streamlit/review_app.py), deployed with [scripts/deploy_app.py](scripts/deploy_app.py)
 
-Cleaning and linking the data comes in later steps.
+Combining the data for the dashboard comes next.
 
 ## Preview the docs on your own computer
 

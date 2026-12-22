@@ -24,7 +24,8 @@ them so that the question can be answered.
 3. [The made-up data](made-up-data.md)
 4. [Copying the data out](ingestion.md)
 5. [Loading it into Snowflake](bronze.md)
-6. [How we will link them](linking.md)
+6. [Cleaning and matching it](silver.md)
+7. [How we link them](linking.md)
 
 !!! note "Everything here is fictional"
     Orvendale Health is an invented health system. It is not affiliated with

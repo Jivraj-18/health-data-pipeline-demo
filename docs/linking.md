@@ -1,7 +1,6 @@
-# How we will link them
+# How we link them
 
-*This is the plan. The linking will happen in Snowflake and hasn't been built
-yet.*
+*Steps 1 and 2 are built, and happen in [silver](silver.md). Step 3 comes next.*
 
 ## Step 1: match the person
 
@@ -14,7 +13,8 @@ birth date and ZIP code.
 | **Insurer** | M000808 | Kathy Jones | 1980-04-12 | 00001 |
 
 If everything agrees, it's a match. If only the first name differs, as it does
-here, or only the ZIP code, a person checks it. Confirmed matches go into a
+here, or only the ZIP code, a person checks it in the
+[review app](silver.md#the-review-step). Confirmed matches go into a
 small new table:
 
 ```mermaid

@@ -52,4 +52,6 @@ nav:
   - The made-up data: made-up-data.md
   - Ingestion: ingestion.md
   - Bronze: bronze.md
-  - How we will link them: linking.md
+  - Silver: silver.md
+  - How we link them: linking.md
+  - Project notes: project-notes.md
