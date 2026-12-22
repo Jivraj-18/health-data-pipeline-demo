@@ -17,6 +17,7 @@ repository's **About** panel, or read the pages here, starting with
 
 - Table definitions for the hospital system: [sources/hospital/schema.sql](sources/hospital/schema.sql)
 - Table definitions for the insurance system: [sources/insurance/schema.sql](sources/insurance/schema.sql)
+- A script that fills both with made-up data: [scripts/generate_history.py](scripts/generate_history.py)
 
 The copy into Snowflake comes in later steps.
 

@@ -21,7 +21,8 @@ them so that the question can be answered.
 
 1. [The hospital system](sources/hospital-system.md)
 2. [The insurance system](sources/insurance-system.md)
-3. [How we will link them](linking.md)
+3. [The made-up data](made-up-data.md)
+4. [How we will link them](linking.md)
 
 !!! note "Everything here is fictional"
     Riverbend Health is an invented health system. It is not affiliated with

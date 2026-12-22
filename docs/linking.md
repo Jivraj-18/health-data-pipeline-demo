@@ -10,16 +10,17 @@ birth date and ZIP code.
 
 | | Code | Name | Birth date | ZIP code |
 |---|---|---|---|---|
-| **Hospital** | P000123 | Katherine Jones | 1980-04-12 | 00001 |
-| **Insurer** | M000884 | Kathy Jones | 1980-04-12 | 00001 |
+| **Hospital** | P001964 | Katherine Jones | 1980-04-12 | 00001 |
+| **Insurer** | M000808 | Kathy Jones | 1980-04-12 | 00001 |
 
 If everything agrees, it's a match. If only the first name differs, as it does
-here, a person checks it. Confirmed matches go into a small new table:
+here, or only the ZIP code, a person checks it. Confirmed matches go into a
+small new table:
 
 ```mermaid
 flowchart LR
-  P["<b>Hospital</b><br/>patient P000123"] --> X["<b>Matching table</b><br/>P000123 = M000884"]
-  M["<b>Insurer</b><br/>member M000884"] --> X
+  P["<b>Hospital</b><br/>patient P001964"] --> X["<b>Matching table</b><br/>P001964 = M000808"]
+  M["<b>Insurer</b><br/>member M000808"] --> X
 ```
 
 ## Step 2: match the stay
@@ -32,7 +33,7 @@ hospital's national ID number.
 
 | Reason for visit | Length of stay | Plan | Paid |
 |---|---|---|---|
-| Pneumonia | 2 days | Silver Plan | $14,200 |
+| Pneumonia | 2 days | Standard | $14,200 |
 | *from the hospital* | *from the hospital* | *from the insurer* | *from the insurer* |
 
 Neither system could produce this row alone.

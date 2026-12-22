@@ -49,4 +49,5 @@ nav:
   - Home: index.md
   - Hospital system: sources/hospital-system.md
   - Insurance system: sources/insurance-system.md
+  - The made-up data: made-up-data.md
   - How we will link them: linking.md
