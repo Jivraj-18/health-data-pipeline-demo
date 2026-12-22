@@ -40,8 +40,9 @@ flowchart TB
 
 ## What exists today
 
-The two source systems have been designed, and their tables are described on
-this site. The pipeline that copies the data comes next.
+Both source databases are running in Azure SQL, and their tables are described
+on this site. The tables hold no hospital or billing records yet. Adding
+made-up data and building the pipeline come next.
 
 ## Where to go next
 
