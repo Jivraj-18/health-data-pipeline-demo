@@ -300,8 +300,7 @@ def statuses(job_kind):
 
     # Copy and Load are for step mode. Load would pause the loaders live mode needs.
     steps_allowed = not p["live_active"]
-    copy = stage(2, p["copied"], p["prepared"] and p["pipeline"] and not p["copying"] and steps_allowed, "copy")
-    copy["can_build"] = bool(p["prepared"] and not p["pipeline"] and not job_kind)
+    copy = stage(2, p["copied"], p["prepared"] and not p["copying"] and steps_allowed, "copy")
     if p["copying"]:
         copy["status"] = "running"
     return [stage(1, bool(sources)), copy, stage(3, p["copied"] and bool(facts.data("files")["files"] if facts.data("files") else 0)),
@@ -352,12 +351,12 @@ def put_definition(kind, name):
 
 
 def build_pipeline(job):
+    """Create the pipeline, piece by piece, in an empty Data Factory."""
     for kind, name, text in PIECES:
         with job.step(f"Creating {name}") as step:
             step.note = text
             put_definition(kind, name)
-            facts.refresh("factory")
-    return f"Built the pipeline from {len(PIECES)} pieces"
+    facts.refresh("factory")
 
 
 def empty_factory():
@@ -390,6 +389,8 @@ def build_silver(job):
 
 
 def copy(job):
+    if not all(piece["exists"] for piece in read_factory()["pieces"]):
+        build_pipeline(job)
     with job.step("Starting the Data Factory pipeline"):
         # Starting twice would copy twice, so look for a run already going
         if not (read_copy()["run"] or {}).get("status") in ("InProgress", "Queued"):

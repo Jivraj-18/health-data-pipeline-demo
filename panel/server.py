@@ -28,6 +28,9 @@ PAGES = {"/": ("index.html", "text/html"), "/admin": ("admin.html", "text/html")
          "/panel.css": ("panel.css", "text/css"), "/panel.js": ("panel.js", "text/javascript"),
          "/index.js": ("index.js", "text/javascript"), "/admin.js": ("admin.js", "text/javascript")}
 
+# Changes when the page's files do, so that an old open page knows to reload
+VERSION = str(max(int((HERE / name).stat().st_mtime) for name, _ in PAGES.values()))
+
 
 # --- One job at a time -------------------------------------------------------
 
@@ -110,7 +113,7 @@ def refresh_in_background(names):
 
 def get_state(_):
     kind = jobs.running()
-    return {"now": stamp(), "prepared_at": store.get("prepared_at"), "job": jobs.current.as_dict() if jobs.current else None,
+    return {"now": stamp(), "version": VERSION, "prepared_at": store.get("prepared_at"), "job": jobs.current.as_dict() if jobs.current else None,
             "refreshing": refreshing.locked(), "facts": stages.facts.everything(), "stages": stages.statuses(kind),
             "progress": stages.progress(), "checklist": store.get("checklist"), "log": store.get("log", [])[:40]}
 
@@ -142,12 +145,6 @@ def in_order(number, title, action, kind):
             raise Problem(f"'{title}' isn't available yet.", "Finish the stage before it, or run Prepare demo.")
         return jobs.start(kind, title, action).as_dict()
     return handler
-
-
-def post_pipeline(_):
-    if not stages.statuses(jobs.running())[1]["can_build"]:
-        raise Problem("The pipeline can't be built now.", "Run Prepare demo first, or carry on if it's already built.")
-    return jobs.start("pipeline", "Build the pipeline", stages.build_pipeline).as_dict()
 
 
 def post_prepare(body):
@@ -197,7 +194,7 @@ def post_rebuild(body):
 
 
 GET = {"/api/state": get_state, "/api/links": get_links, "/api/rebuild": get_rebuild}
-POST = {"/api/refresh": post_refresh, "/api/prepare": post_prepare, "/api/check": post_check, "/api/pipeline": post_pipeline,
+POST = {"/api/refresh": post_refresh, "/api/prepare": post_prepare, "/api/check": post_check,
         "/api/copy": in_order(2, "Copy with Data Factory", stages.copy, "copy"),
         "/api/load": in_order(4, "Load into Snowflake", stages.load, "load"),
         "/api/build": in_order(5, "Clean and match", stages.build, "build"),

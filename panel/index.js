@@ -7,13 +7,13 @@ const STAGES = [
     "Katherine Jones at the hospital is Kathy Jones at the insurer. Same person, different codes.",
     "The pipeline only ever reads from these systems. It never changes them."] },
   { n: 2, name: "Copy with Data Factory", short: "Copy", button: "Copy all tables", busy: "Copying", job: "copy", path: "/api/copy", say: [
-    "First we build the pipeline: how to sign in, what to read, what to write, and the steps to follow.",
+    "Data Factory is empty. This one click builds the pipeline first: how to sign in, what to read and what to write.",
     "It's written as code, so the same pipeline can be built again anywhere, exactly the same way.",
     "Azure Data Factory is the courier. It collects all six tables from both systems at once.",
     "It signs in with a read-only identity, so it can't change the source, and there's no password to leak.",
     "For each table it copies every row, then saves the row count, so we can prove later that nothing was lost.",
     "Every copy is logged with its rows, time and result. An auditor can see exactly what moved and when.",
-    "This takes about a minute. Most of that is Azure starting up, not the size of the data."] },
+    "The copy takes about a minute. Most of that is Azure starting up, not the size of the data."] },
   { n: 3, name: "Land in Blob Storage", short: "Land", say: [
     "The copies arrive here as files, one for each table, named with the date and time.",
     "It's a staging area. If anything goes wrong later, we reload from here without touching the source again.",
@@ -38,20 +38,25 @@ const STAGES = [
     "The dashboard's second page shows how far you can trust these numbers."] },
 ];
 
-let state = null, links = {}, code = {}, openCode = new Set(), lastRefresh = 0, minutes = 30, pageError = null;
+let state = null, links = {}, code = {}, openCode = new Set(), lastRefresh = 0, minutes = 30, pageError = null, version = null, pressed = null, cardError = null;
 
 const fact = (name) => state.facts[name]?.data;
 const job = () => state.job;
 const jobIs = (kind) => (job()?.kind === kind ? job() : null);
 const running = () => job()?.status === "running";
 
-async function act(path, body = {}) {
-  pageError = null;
+// CARD is the stage whose button was pressed, so any error appears right there
+async function act(path, body = {}, card = null) {
+  pageError = cardError = null;
+  pressed = card;
+  if (state) redraw();
   try {
     await api(path, body);
   } catch (error) {
-    pageError = error;
+    if (card) cardError = { card, error };
+    else pageError = error;
   }
+  pressed = null;
   await update();
 }
 const fix = (action) => act("/api/fix", { action });
@@ -90,9 +95,8 @@ const BODY = {
     const run = fact("copy")?.run, pieces = fact("factory")?.pieces ?? [];
     if (!run && !state.prepared_at) return empty("Prepare the demo first.");
     if (!run) {
-      return [pieces.some((x) => x.exists) || jobIs("pipeline") ? table([{ text: "In Data Factory" }, { text: "What it is" }, { text: "" }],
-        pieces.map((x) => [x.name, x.text, x.exists ? h("span", { class: "ok" }, "✓ Built") : ""])) : empty("Data Factory is empty. There is no pipeline yet."),
-      state.progress.pipeline ? empty("No runs yet.") : null];
+      if (jobIs("copy")?.status === "running") return null;
+      return empty(pieces.some((x) => x.exists) ? "The pipeline is built. No runs yet." : "Data Factory is empty. There is no pipeline yet.");
     }
     return [table([{ text: "Table" }, { text: "Status" }, { text: "Rows copied", n: true }, { text: "Time", n: true }],
       run.tables.map((t) => [t.table, t.status, number(t.rows), duration(t.seconds)])),
@@ -161,27 +165,33 @@ async function toggleCode(n, details) {
 }
 const codeParts = (n) => (code[n] ?? []).flatMap((p) => [h("p", {}, `${p.title}, from `, h("strong", {}, p.file), p.line > 1 ? `, line ${p.line}` : ""), h("pre", { tabindex: "0" }, p.text)]);
 
+function waitingFor(n) {
+  if (!state.prepared_at) return "Waiting for Prepare demo";
+  if (running()) return "Waiting";
+  const next = state.stages.find((x) => x.stage > 1 && x.status !== "done")?.stage ?? n;
+  return next < n ? `Waiting for stage ${next}` : "Waiting";
+}
+
 function drawCard(s) {
-  const st = state.stages[s.n - 1], making = s.n === 2 && jobIs("pipeline");
-  const own = making || (s.job && jobIs(s.job)), building = s.n === 2 && !state.progress.pipeline && !st.status.startsWith("done");
-  const path = making || building ? "/api/pipeline" : s.path, ready = st.enabled || st.can_build;
+  const st = state.stages[s.n - 1], own = s.job && jobIs(s.job), starting = pressed === s.n;
+  const failed = cardError?.card === s.n ? cardError.error : null, press = () => act(s.path, {}, s.n);
   const troubles = NEEDS[s.n].map((x) => state.facts[x]).filter((f) => f && !f.ok).map((f) => f.error);
-  const turn = st.status === "waiting" && !ready && !own && s.n > 1;
-  const model = [st, own, troubles, NEEDS[s.n].map(fact), state.prepared_at, state.progress.waiting_files.length, links, running()];
+  const turn = st.status === "waiting" && !st.enabled && !own && !failed && s.n > 1;
+  const model = [st, own, troubles, NEEDS[s.n].map(fact), state.prepared_at, state.progress.waiting_files.length, links, running(), starting, failed];
   draw(`stage-${s.n}`, model, () => {
     document.getElementById(`stage-${s.n}`).className = turn ? "card waiting-turn" : "card";
-    const label = { waiting: making?.status === "running" ? "Building" : st.can_build ? "Ready to build" : st.enabled ? "Ready" : "Waiting", running: s.busy ?? "Running", done: s.n === 1 ? "Already full" : "Done" }[st.status];
+    const label = { waiting: starting ? "Starting" : st.enabled ? "Ready" : waitingFor(s.n), running: s.busy ?? "Running", done: s.n === 1 ? "Already full" : "Done" }[st.status];
     const details = h("details", { open: openCode.has(s.n) }, h("summary", {}, "Show the code"), codeParts(s.n));
     details.addEventListener("toggle", () => toggleCode(s.n, details));
     return [
       h("header", {}, h("h2", {}, `${s.n}. ${s.name}`), h("span", { class: `status ${st.status}` }, label),
-        s.button ? h("button", { class: ready && st.status !== "done" ? "main" : null, disabled: !ready, onclick: () => act(path) },
-          building ? (making?.status === "running" ? "Building" : "Build the pipeline")
-            : st.status === "running" ? s.busy : st.status === "done" && s.again ? s.again : s.button) : null),
+        s.button ? h("button", { class: st.enabled && st.status !== "done" ? "main" : null, disabled: !st.enabled || starting, onclick: press },
+          starting ? "Starting..." : st.status === "running" ? s.busy : st.status === "done" && s.again ? s.again : s.button) : null),
       h("div", { class: "split" },
         h("div", { class: "data" },
           own?.status === "running" ? steps(own) : null,
-          own?.status === "failed" ? problem(own.error, () => act(path), fix) : null,
+          failed ? problem(failed, press, fix) : null,
+          own?.status === "failed" && !failed ? problem(own.error, press, fix) : null,
           own ? null : troubles.map((e) => problem(e, () => act("/api/refresh", { only: NEEDS[s.n] }), fix)),
           BODY[s.n]()),
         h("aside", { class: "say" }, h("h3", {}, "What to say"), h("ul", {}, s.say.map((x) => h("li", {}, x))))),
@@ -250,6 +260,8 @@ function drawNotice() {
 async function update() {
   try {
     state = await api("/api/state");
+    version ??= state.version;
+    if (state.version !== version) return location.reload();
     if (pageError?.offline) pageError = null;
   } catch (error) {
     if (state) { pageError = error; drawNotice(); }
@@ -258,6 +270,10 @@ async function update() {
   }
   document.getElementById("prepared").textContent = state.prepared_at ? `Prepared ${clockDate(state.prepared_at)}` : "";
   for (const id of ["refresh", "check", "prepare"]) document.getElementById(id).disabled = running() || (id === "refresh" && state.refreshing);
+  redraw();
+}
+
+function redraw() {
   drawNotice();
   drawVessels();
   STAGES.forEach(drawCard);
