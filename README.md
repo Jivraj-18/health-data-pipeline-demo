@@ -19,7 +19,7 @@ repository's **About** panel, or read the pages here, starting with
 - Table definitions for the insurance system: [sources/insurance/schema.sql](sources/insurance/schema.sql)
 - A script that fills both with made-up data: [scripts/generate_history.py](scripts/generate_history.py)
 - The Data Factory pipeline that copies both into Blob Storage: [adf/](adf), deployed with [scripts/deploy_adf.ps1](scripts/deploy_adf.ps1)
-- The SQL that loads the files into Snowflake: [snowflake/](snowflake), run with [scripts/run_snowflake.py](scripts/run_snowflake.py)
+- The SQL that loads the files into Snowflake: [snowflake/](snowflake), which the demo panel runs one stage at a time
 - The app for reviewing suggested matches: [streamlit/review_app.py](streamlit/review_app.py)
 - The cost dashboard: [streamlit/dashboard_app.py](streamlit/dashboard_app.py)
 
@@ -27,7 +27,8 @@ repository's **About** panel, or read the pages here, starting with
 
 Double-click **Start demo panel.cmd**. It opens a page where you fill each stage by
 clicking, with live numbers and talking points. Start with **Prepare demo**, which
-takes about 2 minutes.
+takes up to 2 minutes and removes everything after the source systems. You then build
+the pipeline, the tables and the answers live.
 
 The panel runs only on your own computer. How it works is described in
 [panel/API.md](panel/API.md). To rebuild everything from nothing, use its Admin page

@@ -7,11 +7,13 @@ Safe to rerun: it replaces the apps' code and keeps their addresses.
 
 from run_snowflake import ROOT, connect
 
-STAGE = "HEALTH_DEMO.REVIEW.APP_FILES"
+# The apps have their own database, so they survive when a demo starts from nothing
+HOME = "HEALTH_APPS.PUBLIC"
+STAGE = f"{HOME}.APP_FILES"
 APPS = [
     # name in Snowflake, file in streamlit/, title
-    ("HEALTH_DEMO.REVIEW.REVIEW_APP", "review_app.py", "Match review"),
-    ("HEALTH_DEMO.GOLD.DASHBOARD", "dashboard_app.py", "Cost dashboard"),
+    (f"{HOME}.REVIEW_APP", "review_app.py", "Match review"),
+    (f"{HOME}.DASHBOARD", "dashboard_app.py", "Cost dashboard"),
 ]
 
 
@@ -19,6 +21,7 @@ def main():
     connection = connect()
     try:
         cursor = connection.cursor()
+        cursor.execute("CREATE DATABASE IF NOT EXISTS HEALTH_APPS")
         cursor.execute(f"CREATE STAGE IF NOT EXISTS {STAGE}")
         for name in ["environment.yml"] + [file for _, file, _ in APPS]:
             path = (ROOT / "streamlit" / name).as_posix()

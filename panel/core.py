@@ -95,7 +95,8 @@ class Problem(Exception):
 def scrub(text):
     """Remove anything secret or long before showing technical detail."""
     text = re.sub(r"eyJ[\w-]+\.[\w-]+(\.[\w-]+)?", "[hidden]", str(text))
-    return re.sub(r"\s+", " ", text)[:400]
+    text = re.sub(r"\s+", " ", text).strip()
+    return text if len(text) <= 400 else "... " + text[-400:]
 
 
 def explain(error):
@@ -319,7 +320,8 @@ class Snowflake:
                 except Exception as error:
                     # Only a lost session is worth a second try
                     lost = any(x in str(error).lower() for x in ("390114", "390111", "session", "connection"))
-                    self.close()
+                    if lost:
+                        self.close()
                     if attempt == 2 or not lost:
                         raise
 
@@ -369,7 +371,8 @@ def run_script(args, timeout=600):
     result = subprocess.run(command + args[1:], capture_output=True, text=True, encoding="utf-8", errors="replace",
                             timeout=timeout, cwd=ROOT, creationflags=NO_WINDOW, stdin=subprocess.DEVNULL)
     if result.returncode:
-        raise explain(RuntimeError(result.stderr or result.stdout))
+        # The cause is at the end of a long error
+        raise explain(RuntimeError((result.stderr or result.stdout).strip()[-1500:]))
     return result.stdout
 
 

@@ -22,6 +22,14 @@ BRONZE = "HEALTH_DEMO.BRONZE"
 SILVER = "HEALTH_DEMO.SILVER"
 GOLD = "HEALTH_DEMO.GOLD"
 
+# What "Build the pipeline" creates in Data Factory, in order
+PIECES = [("linkedService", "ls_azure_sql", "Connection to the source databases"),
+          ("linkedService", "ls_blob", "Connection to Blob Storage"),
+          ("dataset", "ds_sql_table", "What to read: any source table"),
+          ("dataset", "ds_parquet", "What to write: a Parquet file"),
+          ("pipeline", "pl_full_copy", "The pipeline: copy all six tables")]
+KINDS = {"linkedService": "linkedservices", "dataset": "datasets", "pipeline": "pipelines"}
+
 
 def bronze(system, table):
     return f"{BRONZE}.{system.upper()}_{table.upper()}"
@@ -63,6 +71,14 @@ def read_sources():
     return {"databases": both, "original": counts == seed_counts() and latest < datetime(2026, 12, 22)}
 
 
+def read_factory():
+    """Stage 2: which pieces of the pipeline exist in Data Factory."""
+    with ThreadPoolExecutor(3) as pool:
+        names = dict(zip(KINDS, pool.map(lambda kind: {x["name"] for x in adf("GET", KINDS[kind])["value"]}, KINDS)))
+    return {"pieces": [{"name": name, "text": text, "exists": name in names[kind]} for kind, name, text in PIECES],
+            "total": sum(len(found) for found in names.values())}
+
+
 def read_copy():
     """Stage 2: the latest full copy started since the demo was prepared."""
     prepared = parse_time(store.get("prepared_at"))
@@ -100,16 +116,31 @@ def read_files():
     return {"files": files, "bytes": sum(f["bytes"] for f in files)}
 
 
-def automation():
+def existing():
+    """The demo's tables and views in Snowflake, such as BRONZE.HOSPITAL_VISITS."""
+    if not snowflake.query("SHOW DATABASES LIKE 'HEALTH_DEMO'"):
+        return set()
+    return {f"{r['s']}.{r['t']}" for r in snowflake.query(
+        "SELECT table_schema AS s, table_name AS t FROM HEALTH_DEMO.INFORMATION_SCHEMA.TABLES")}
+
+
+def automation(have=None):
     """Whether the pipes and the silver task are running or paused."""
-    columns = ", ".join(f"SYSTEM$PIPE_STATUS('{BRONZE}.{p}') AS p{i}" for i, p in enumerate(PIPES))
-    pipes = [json.loads(v) for v in snowflake.query(f"SELECT {columns}")[0].values()]
-    task = snowflake.query(f"SHOW TASKS LIKE 'REBUILD_WHEN_NEW' IN SCHEMA {SILVER}")
-    return {"pipes_running": sum(p.get("executionState") == "RUNNING" for p in pipes),
-            "pipes_paused": sum(p.get("executionState") == "PAUSED" for p in pipes),
-            "pending": sum(p.get("pendingFileCount") or 0 for p in pipes)
-            + max(p.get("numOutstandingMessagesOnChannel") or 0 for p in pipes),
-            "task_on": bool(task) and task[0]["state"] == "started"}
+    have = existing() if have is None else have
+    state = {"pipes_running": 0, "pipes_paused": 0, "pending": 0, "task_on": False}
+    if not have:
+        return state
+    found = {r["name"] for r in snowflake.query("SHOW PIPES IN DATABASE HEALTH_DEMO")}
+    if found:
+        columns = ", ".join(f"SYSTEM$PIPE_STATUS('{BRONZE}.{p}') AS p{i}" for i, p in enumerate(sorted(found)))
+        pipes = [json.loads(v) for v in snowflake.query(f"SELECT {columns}")[0].values()]
+        state["pipes_running"] = sum(p.get("executionState") == "RUNNING" for p in pipes)
+        state["pipes_paused"] = sum(p.get("executionState") == "PAUSED" for p in pipes)
+        state["pending"] = (sum(p.get("pendingFileCount") or 0 for p in pipes)
+                            + max(p.get("numOutstandingMessagesOnChannel") or 0 for p in pipes))
+    tasks = snowflake.query("SHOW TASKS IN DATABASE HEALTH_DEMO")
+    state["task_on"] = any(t["state"] == "started" for t in tasks)
+    return state
 
 
 def repeated_files():
@@ -120,9 +151,23 @@ def repeated_files():
     return [r["f"] for r in rows]
 
 
+NO_SILVER = {"claims": 0, "visits": 0, "balanced": False, "exact": 0, "reviewed": 0, "pending": 0, "linked": 0,
+             "waiting": 0, "decisions": 0, "rejected": []}
+NO_GOLD = {"headline": None, "may_be_added": 0, "as_of": None}
+
+
 def read_snowflake():
     """Stages 4, 5 and 6, plus the state of the automation."""
     with snowflake._lock:
+        have = existing()
+        has_bronze = "BRONZE.SOURCE_ROW_COUNTS" in have
+        has_silver = "SILVER.CLAIM_VISITS" in have
+        has_gold = "GOLD.DATA_AS_OF" in have
+        built = {"tables": len(have), "bronze": has_bronze, "silver": has_silver, "gold": has_gold}
+        if not has_bronze:
+            nothing = [{"table": f"{s}.{t}", "source": None, "loaded": 0, "total": 0} for s, t in TABLES]
+            return {"load": nothing, "loaded_files": [], "silver": NO_SILVER, "gold": NO_GOLD, "exists": built,
+                    "automation": automation(have)}
         full = {r["table_name"]: r for r in snowflake.query(
             f"SELECT table_name, row_count, _source_file FROM {BRONZE}.SOURCE_ROW_COUNTS "
             "QUALIFY ROW_NUMBER() OVER (PARTITION BY table_name ORDER BY counted_at DESC) = 1")}
@@ -139,6 +184,9 @@ def read_snowflake():
                          "total": sum(f["n"] for f in files if f["t"] == name)})
         loaded = [f["f"] for f in files] + [r["_source_file"] for r in full.values()]
 
+        if not (has_silver and has_gold):
+            return {"load": load, "loaded_files": loaded, "silver": NO_SILVER, "gold": NO_GOLD, "exists": built,
+                    "automation": automation(have)}
         silver = snowflake.query(f"""SELECT
             (SELECT COUNT(*) FROM {SILVER}.CLAIMS) AS claims,
             (SELECT COUNT(*) FROM {SILVER}.VISITS) AS visits,
@@ -162,7 +210,8 @@ def read_snowflake():
         gold = {"headline": {k: float(v) if v is not None else None for k, v in headline[0].items()} if headline else None,
                 "may_be_added": more[0]["possible_stays"] if more else 0,
                 "as_of": stamp(as_of.replace(tzinfo=timezone.utc)) if as_of else None}
-        return {"load": load, "loaded_files": loaded, "silver": silver, "gold": gold, "automation": automation()}
+        return {"load": load, "loaded_files": loaded, "silver": silver, "gold": gold, "exists": built,
+                "automation": automation(have)}
 
 
 def read_live():
@@ -170,7 +219,7 @@ def read_live():
     return {"generator": generator, "trigger": trigger, "on": generator["on"] or trigger["on"]}
 
 
-READERS = {"sources": read_sources, "copy": read_copy, "files": read_files, "snowflake": read_snowflake,
+READERS = {"sources": read_sources, "factory": read_factory, "copy": read_copy, "files": read_files, "snowflake": read_snowflake,
            "live": read_live}
 
 
@@ -225,6 +274,7 @@ def progress():
     copy, files, snow = facts.data("copy"), facts.data("files"), facts.data("snowflake")
     run = (copy or {}).get("run")
     copied = bool(run and run["status"] == "Succeeded")
+    pipeline = all(x["exists"] for x in (facts.data("factory") or {}).get("pieces", [{"exists": False}]))
     names = {f["name"] for f in (files or {}).get("files", [])}
     loaded = set((snow or {}).get("loaded_files", []))
     waiting = sorted(names - loaded)
@@ -234,7 +284,7 @@ def progress():
     in_bronze = bool(snow and all(t["total"] for t in snow["load"]))
     all_loaded = bool(copied and names and snow and (not waiting or (live_active and in_bronze)))
     built = bool(all_loaded and snow["silver"]["claims"])
-    return {"live_active": live_active, "prepared": bool(store.get("prepared_at")), "copying": bool(run and run["status"] in ("InProgress", "Queued")),
+    return {"live_active": live_active, "pipeline": pipeline, "prepared": bool(store.get("prepared_at")), "copying": bool(run and run["status"] in ("InProgress", "Queued")),
             "copied": copied, "waiting_files": waiting, "loaded": all_loaded, "built": built}
 
 
@@ -250,7 +300,8 @@ def statuses(job_kind):
 
     # Copy and Load are for step mode. Load would pause the loaders live mode needs.
     steps_allowed = not p["live_active"]
-    copy = stage(2, p["copied"], p["prepared"] and not p["copying"] and steps_allowed, "copy")
+    copy = stage(2, p["copied"], p["prepared"] and p["pipeline"] and not p["copying"] and steps_allowed, "copy")
+    copy["can_build"] = bool(p["prepared"] and not p["pipeline"] and not job_kind)
     if p["copying"]:
         copy["status"] = "running"
     return [stage(1, bool(sources)), copy, stage(3, p["copied"] and bool(facts.data("files")["files"] if facts.data("files") else 0)),
@@ -291,6 +342,53 @@ def drain_pipes(timeout=240):
         time.sleep(4)
 
 
+def put_definition(kind, name):
+    """Create one Data Factory piece from its file in adf/."""
+    text = (ROOT / "adf" / kind / f"{name}.json").read_text(encoding="utf-8")
+    for placeholder, label in (("{{SQL_SERVER}}", "SQL server"), ("{{STORAGE_ACCOUNT}}", "Storage account")):
+        if placeholder in text:
+            text = text.replace(placeholder, setting(label))
+    adf("PUT", f"{KINDS[kind]}/{name}", json.loads(text))
+
+
+def build_pipeline(job):
+    for kind, name, text in PIECES:
+        with job.step(f"Creating {name}") as step:
+            step.note = text
+            put_definition(kind, name)
+            facts.refresh("factory")
+    return f"Built the pipeline from {len(PIECES)} pieces"
+
+
+def empty_factory():
+    """Delete every piece in Data Factory. The empty factory keeps its permissions."""
+    adf("DELETE", "triggers/tr_incremental", missing_ok=True)
+    for kind in ("pipeline", "dataset", "linkedService"):       # users before what they use
+        for item in adf("GET", KINDS[kind])["value"]:
+            adf("DELETE", f"{KINDS[kind]}/{item['name']}", missing_ok=True)
+
+
+def build_bronze(job):
+    with job.step("Creating the database and its connection to the files"):
+        snowflake.run_file("01_connection.sql")
+    with job.step("Creating the bronze tables"):
+        snowflake.run_file("02_bronze_tables.sql")
+    with job.step("Creating a loader for each table"):
+        snowflake.run_file("07_pipes.sql")
+
+
+def build_silver(job):
+    with job.step("Creating the cleaning and matching rules"):
+        snowflake.run_file("03_review.sql")
+        snowflake.run_file("04_silver.sql")
+    with job.step("Cleaning rows, matching people and linking claims"):
+        snowflake.query(f"CALL {SILVER}.BUILD()")
+    with job.step("Creating the gold views"):
+        snowflake.run_file("05_gold.sql")
+    with job.step("Setting up automatic rebuilding, switched off for now"):
+        snowflake.run_file("08_rebuild_task.sql")
+
+
 def copy(job):
     with job.step("Starting the Data Factory pipeline"):
         # Starting twice would copy twice, so look for a run already going
@@ -325,7 +423,8 @@ def copy(job):
 
 def load(job):
     """Load waiting files using only the pipes, so nothing can load twice."""
-    with job.step("Turning on Snowflake's loaders"):
+    build_bronze(job)
+    with job.step("Turning on the loaders"):
         set_pipes(paused=False)
     try:
         with job.step("Loading the waiting files") as step:
@@ -354,8 +453,11 @@ def load(job):
 
 
 def build(job):
-    with job.step("Cleaning rows, matching people and linking claims"):
-        snowflake.query(f"CALL {SILVER}.BUILD()")
+    if "GOLD.DATA_AS_OF" in existing():
+        with job.step("Cleaning rows, matching people and linking claims"):
+            snowflake.query(f"CALL {SILVER}.BUILD()")
+    else:
+        build_silver(job)
     with job.step("Reading the results"):
         fact = read_snowflake()
         facts.put("snowflake", {"ok": True, "data": fact, "time": stamp()})
@@ -385,29 +487,53 @@ def stop_live(job):
             time.sleep(6)
 
 
+def restore_data(job):
+    with job.step("Restoring the original source data") as step:
+        for attempt in (1, 2, 3):
+            try:
+                return run_script(["generate_history.py", "--reset"])
+            except Problem:                      # all or nothing, so trying again is safe
+                if attempt == 3:
+                    raise
+                step.note = "The connection dropped. Trying again."
+                time.sleep(5)
+
+
 def prepare(job, restore=True):
+    store.set(prepared_at=None, checklist=None)   # until this finishes, nothing is ready
     stop_live(job)
+    files = landing_files()
     with job.step("Letting Snowflake finish loading, then pausing it"):
-        files = landing_files()
-        set_task(on=False)
-        if files:
-            if max(parse_time(f["time"]) for f in files) > now() - timedelta(minutes=2):
-                time.sleep(20)                   # Azure may not have announced the newest file yet
-            set_pipes(paused=False)
-            drain_pipes()
-        set_pipes(paused=True)
-    with job.step("Deleting the copied files"):
-        if files:
+        have = existing()
+        if files and "BRONZE.HOSPITAL_VISITS" not in have:
+            # Copied but never loaded. Take the waiting files off Snowflake's queue,
+            # or the next demo's loaders would look for files that are gone.
+            build_bronze(job)
+            have = existing()
+        if have:
+            if "SILVER.REFRESH_LOG" in have:
+                set_task(on=False)
+            if files:
+                if max(parse_time(f["time"]) for f in files) > now() - timedelta(minutes=2):
+                    time.sleep(20)               # Azure may not have announced the newest file yet
+                set_pipes(paused=False)
+                drain_pipes()
+            set_pipes(paused=True)
+    if files:
+        with job.step("Deleting the copied files"):
+            for kind, name in (("linkedService", "ls_blob"), ("dataset", "ds_landing_files"), ("pipeline", "pl_delete_later_files")):
+                put_definition(kind, name)
             run = adf("POST", "pipelines/pl_delete_later_files/createRun", {"after": "2000-01-01T00:00:00Z"})["runId"]
             while (state := adf("GET", f"pipelineruns/{run}")["status"]) in ("Queued", "InProgress"):
                 time.sleep(4)
             if state != "Succeeded" or landing_files():
                 raise Problem("The copied files weren't all deleted.", "Retry.")
-    with job.step("Emptying Snowflake and clearing review decisions"):
-        snowflake.run_file("empty.sql")
+    with job.step("Emptying Data Factory"):
+        empty_factory()
+    with job.step("Deleting the demo database in Snowflake"):
+        snowflake.query("DROP DATABASE IF EXISTS HEALTH_DEMO")
     if restore:
-        with job.step("Restoring the original source data"):
-            run_script(["generate_history.py", "--reset"])
+        restore_data(job)
     store.set(prepared_at=stamp())
     with job.step("Reading every system"):
         facts.refresh()
@@ -422,14 +548,15 @@ def prepare(job, restore=True):
 
 def restore_source(job):
     stop_live(job)
-    with job.step("Restoring the original source data"):
-        run_script(["generate_history.py", "--reset"])
+    restore_data(job)
     with job.step("Reading the source databases"):
         facts.refresh("sources", "live")
     return "The source databases are back to the original data"
 
 
 def live_on(job, minutes=30):
+    with job.step("Adding the pipeline that copies only changes"):
+        put_definition("pipeline", "pl_incremental")
     with job.step("Turning on automatic loading and rebuilding"):
         set_pipes(paused=False)
         set_task(on=True)
@@ -517,22 +644,22 @@ def check_readiness(use_fresh_facts=False):
     else:
         failed("Blob Storage landing area is empty", files)
 
+    factory = facts.get("factory")
+    if factory["ok"]:
+        add("Data Factory has no pipeline yet", not factory["data"]["total"], "Run Prepare demo.")
+    else:
+        failed("Data Factory has no pipeline yet", factory)
+
     if snow["ok"]:
         data = snow["data"]
         auto = data["automation"]
-        add("Automatic loading and rebuilding are paused", auto["pipes_paused"] == len(PIPES) and not auto["task_on"],
-            "Run Prepare demo.")
-        rows = sum(t["total"] for t in data["load"]) + len(data["loaded_files"])
-        add("Bronze tables are empty", rows == 0, "Run Prepare demo.")
-        s = data["silver"]
-        add("Silver tables and review decisions are empty",
-            not any((s["claims"], s["visits"], s["exact"], s["reviewed"], s["pending"], s["decisions"], s["rejected"])),
-            "Run Prepare demo.")
+        add("Automatic loading and rebuilding are off", not auto["pipes_running"] and not auto["task_on"], "Run Prepare demo.")
+        add("Snowflake has no demo database yet", not data["exists"]["tables"], "Run Prepare demo.")
         add("Dashboard shows \"No data yet\"", data["gold"]["as_of"] is None and data["gold"]["headline"] is None,
             "Run Prepare demo.")
     else:
-        for text in ("Automatic loading and rebuilding are paused", "Bronze tables are empty",
-                     "Silver tables and review decisions are empty", "Dashboard shows \"No data yet\""):
+        for text in ("Automatic loading and rebuilding are off", "Snowflake has no demo database yet",
+                     "Dashboard shows \"No data yet\""):
             failed(text, snow)
     return {"time": stamp(), "ready": all(i["ok"] for i in items), "items": items}
 
@@ -552,9 +679,12 @@ def code(stage):
 
     parts = {
         1: [part("Hospital tables", "sources/hospital/schema.sql"), part("Insurance tables", "sources/insurance/schema.sql")],
-        2: [part("The Data Factory pipeline", "adf/pipeline/pl_full_copy.json")],
+        2: [part("How it signs in to the databases", "adf/linkedService/ls_azure_sql.json"),
+            part("What it writes", "adf/dataset/ds_parquet.json"),
+            part("The pipeline", "adf/pipeline/pl_full_copy.json")],
         3: [part("Where each file goes", "adf/dataset/ds_parquet.json")],
-        4: [part("Loading one table", "snowflake/07_autoload.sql", r"^CREATE PIPE IF NOT EXISTS \S+PIPE_VISITS.*?;$"),
+        4: [part("One bronze table", "snowflake/02_bronze_tables.sql", r"^CREATE TABLE IF NOT EXISTS \S+HOSPITAL_VISITS.*?;$"),
+            part("Loading one table", "snowflake/07_pipes.sql", r"^CREATE PIPE IF NOT EXISTS \S+PIPE_VISITS.*?;$"),
             part("The address Snowflake reads from", "snowflake/01_connection.sql", r"^-- Where the files are.*?;$")],
         5: [part("Cleaning claims", "snowflake/04_silver.sql", r"^CREATE OR REPLACE VIEW \S+CHECKED_CLAIMS.*?;$"),
             part("Finding possible matches", "snowflake/04_silver.sql", r"^  -- Everyone who could be.*?;$"),
@@ -581,12 +711,14 @@ def links():
     return {
         "hospital_db": f"{portal}{server}/databases/hospital_db/queryEditor",
         "insurance_db": f"{portal}{server}/databases/insurance_db/queryEditor",
+        "author": f"https://adf.azure.com/en/authoring?factory={factory}",
+        "databases": f"{snow}/#/data/databases",
         "monitor": f"https://adf.azure.com/en/monitoring/pipelineruns?factory={factory}",
         "run": f"https://adf.azure.com/en/monitoring/pipelineruns/{run}?factory={factory}" if run else None,
         "files": f"https://portal.azure.com/#view/Microsoft_Azure_Storage/ContainerMenuBlade/~/overview/storageAccountId/"
                  f"{quote(storage, safe='')}/path/landing",
         "bronze": f"{snow}/#/data/databases/HEALTH_DEMO/schemas/BRONZE",
         "silver": f"{snow}/#/data/databases/HEALTH_DEMO/schemas/SILVER",
-        "review_app": f"{snow}/#/streamlit-apps/HEALTH_DEMO.REVIEW.REVIEW_APP",
-        "dashboard": f"{snow}/#/streamlit-apps/HEALTH_DEMO.GOLD.DASHBOARD",
+        "review_app": f"{snow}/#/streamlit-apps/HEALTH_APPS.PUBLIC.REVIEW_APP",
+        "dashboard": f"{snow}/#/streamlit-apps/HEALTH_APPS.PUBLIC.DASHBOARD",
     }

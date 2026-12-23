@@ -87,9 +87,9 @@ def remember(job):
 
 
 def drop_snowflake(job):
-    with job.step("Deleting the Snowflake tables, views, pipes and apps"):
-        for schema in ("GOLD", "SILVER", "REVIEW", "BRONZE"):
-            snowflake.query(f"DROP SCHEMA IF EXISTS HEALTH_DEMO.{schema} CASCADE")
+    with job.step("Deleting the Snowflake databases"):
+        for database in ("HEALTH_DEMO", "HEALTH_APPS"):
+            snowflake.query(f"DROP DATABASE IF EXISTS {database}")
 
 
 def delete_factory(job):
@@ -236,18 +236,8 @@ def add_users(job):
 
 
 def create_snowflake(job):
-    with job.step("Recreating the Snowflake tables, views and pipes"):
-        snowflake.run_file("01_connection.sql")
-        text = (ROOT / "snowflake" / "02_load_bronze.sql").read_text(encoding="utf-8")
-        for statement in re.findall(r"^CREATE TABLE IF NOT EXISTS .*?;", text, re.DOTALL | re.MULTILINE):
-            snowflake.query(statement.replace("NOT EXISTS ", "NOT EXISTS HEALTH_DEMO.BRONZE.", 1).rstrip(";"))
-        snowflake.run_file("03_review.sql")
-        snowflake.run_file("04_silver.sql")
-        snowflake.query("CALL HEALTH_DEMO.SILVER.BUILD()")      # makes the silver tables that gold reads
-        snowflake.run_file("05_gold.sql")
-        snowflake.run_file("07_autoload.sql")
-        stages.set_task(on=False)
-        stages.set_pipes(paused=True)
+    stages.build_bronze(job)
+    stages.build_silver(job)
     with job.step("Deploying the review app and dashboard"):
         run_script(["deploy_app.py"])
 

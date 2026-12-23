@@ -28,6 +28,16 @@ def query(sql, params=None):
     return [r.as_dict() for r in session.sql(sql, params=params or []).collect()]
 
 
+def when_loaded():
+    """When the newest data was loaded, or None if there is nothing yet."""
+    try:
+        return session.sql("SELECT loaded_at_utc FROM HEALTH_DEMO.GOLD.DATA_AS_OF").collect()[0][0]
+    except Exception as error:
+        if "does not exist" in str(error):      # a demo starts with nothing built
+            return None
+        raise
+
+
 def dollars(value):
     return "–" if value is None else f"${float(value):,.0f}"
 
@@ -210,7 +220,7 @@ st.markdown("<style>[data-testid='stMarkdownContainer'] table {font-size:1.15rem
 
 @st.fragment(run_every=REFRESH_SECONDS)
 def page():
-    loaded = query(f"SELECT loaded_at_utc FROM {GOLD}.DATA_AS_OF")[0]["LOADED_AT_UTC"]
+    loaded = when_loaded()
     if loaded:
         st.markdown(f"**Data as of {loaded:%B} {loaded.day}, {loaded:%H:%M} UTC**")
     else:

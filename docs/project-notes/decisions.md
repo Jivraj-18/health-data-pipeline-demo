@@ -21,6 +21,9 @@
 |---|---|---|
 | A control panel on the presenter's own computer | It uses their existing sign-in, and no password leaves the computer. | A website, which would need its own sign-in and stored passwords |
 | In step mode, Snowflake's automatic loaders are paused, not replaced | The same loaders do all the loading, so no file is ever loaded twice. | A separate load command, which doesn't share the loaders' memory |
+| Every demo starts with nothing after the source systems | The audience sees the pipeline, tables and answers being built. | Keep the empty tables and pipeline, which is faster but less convincing |
+| The empty Data Factory and storage container are kept | Their permissions can take up to 30 minutes to work again. | Delete them too |
+| The two apps have their own database | They survive when the demo database is deleted. | Deploy them again in every demo |
 | Every demo starts from the original data | The numbers are the same every time. | Let live changes build up |
 | Live mode stops by itself after 30 minutes, enforced in Azure | It works even if the presenter's computer is off. | Rely on someone remembering |
 | A rebuild keeps the storage account and empties it | Azure can hold a deleted account's name for weeks, and a new name needs new approvals. | Delete and recreate it |

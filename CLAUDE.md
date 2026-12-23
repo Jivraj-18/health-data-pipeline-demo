@@ -6,8 +6,10 @@
   `.venv\Scripts\python panel\server.py`. It opens http://localhost:8765.
 - The page talks to the backend only through the endpoints in `panel/API.md`. Update
   that file whenever an endpoint changes, and never send secrets to the page.
-- Only the Snowflake pipes may load files into bronze. Using `COPY INTO` while the
-  pipes are paused could load a file twice later.
+- Only the Snowflake pipes may load files into bronze. `COPY INTO` doesn't share their
+  memory, so a file could load twice.
+- Prepare demo deletes the `HEALTH_DEMO` database and everything inside Data Factory.
+  Keep anything that must survive elsewhere, as the two apps are in `HEALTH_APPS`.
 - Never run the Admin page's "Rebuild everything" without asking first.
 
 ## Notes

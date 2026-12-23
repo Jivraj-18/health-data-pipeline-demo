@@ -89,6 +89,7 @@ class Jobs:
             problem = explain(error)
             job.error, job.seconds, job.status = problem.as_dict(), round(time.time() - job.began), "failed"
             store.log(job.title, problem.message, job.seconds, ok=False)
+            refresh_in_background([])             # show what is really there now
 
 
 jobs = Jobs()
@@ -143,6 +144,12 @@ def in_order(number, title, action, kind):
     return handler
 
 
+def post_pipeline(_):
+    if not stages.statuses(jobs.running())[1]["can_build"]:
+        raise Problem("The pipeline can't be built now.", "Run Prepare demo first, or carry on if it's already built.")
+    return jobs.start("pipeline", "Build the pipeline", stages.build_pipeline).as_dict()
+
+
 def post_prepare(body):
     return jobs.start("prepare", "Prepare demo", stages.prepare, bool(body.get("restore", True))).as_dict()
 
@@ -190,7 +197,7 @@ def post_rebuild(body):
 
 
 GET = {"/api/state": get_state, "/api/links": get_links, "/api/rebuild": get_rebuild}
-POST = {"/api/refresh": post_refresh, "/api/prepare": post_prepare, "/api/check": post_check,
+POST = {"/api/refresh": post_refresh, "/api/prepare": post_prepare, "/api/check": post_check, "/api/pipeline": post_pipeline,
         "/api/copy": in_order(2, "Copy with Data Factory", stages.copy, "copy"),
         "/api/load": in_order(4, "Load into Snowflake", stages.load, "load"),
         "/api/build": in_order(5, "Clean and match", stages.build, "build"),

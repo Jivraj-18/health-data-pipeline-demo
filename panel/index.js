@@ -7,6 +7,8 @@ const STAGES = [
     "Katherine Jones at the hospital is Kathy Jones at the insurer. Same person, different codes.",
     "The pipeline only ever reads from these systems. It never changes them."] },
   { n: 2, name: "Copy with Data Factory", short: "Copy", button: "Copy all tables", busy: "Copying", job: "copy", path: "/api/copy", say: [
+    "First we build the pipeline: how to sign in, what to read, what to write, and the steps to follow.",
+    "It's written as code, so the same pipeline can be built again anywhere, exactly the same way.",
     "Azure Data Factory is the courier. It collects all six tables from both systems at once.",
     "It signs in with a read-only identity, so it can't change the source, and there's no password to leak.",
     "For each table it copies every row, then saves the row count, so we can prove later that nothing was lost.",
@@ -17,13 +19,15 @@ const STAGES = [
     "It's a staging area. If anything goes wrong later, we reload from here without touching the source again.",
     "The small files are the saved row counts."] },
   { n: 4, name: "Load into Snowflake", short: "Load", button: "Load the files", busy: "Loading", job: "load", path: "/api/load", say: [
+    "Snowflake starts with nothing. This creates the database, a table for each source table, and a loader for each.",
     "Snowflake reads the files directly from Azure. The data doesn't pass through this laptop.",
-    "This layer is called bronze. It keeps the data exactly as it arrived, mistakes included.",
+    "This first layer is called bronze. It keeps the data exactly as it arrived, mistakes included.",
     "The green ticks compare the count at the source with the count in Snowflake.",
     "Snowflake remembers every file it has loaded, so loading twice can't create duplicates.",
-    "This takes about a minute, because we paused the loader for the demo and it has to wake up. In live mode it takes seconds."] },
+    "This takes about a minute: building the tables, then starting brand-new loaders. In live mode, new files load in seconds."] },
   { n: 5, name: "Clean and match", short: "Clean and match", button: "Clean and match", again: "Run again", busy: "Working", job: "build", path: "/api/build", say: [
-    "This layer is called silver. Bad rows are set aside with the reason, never deleted.",
+    "This creates two more layers. Silver is the cleaned data, and gold holds the answers.",
+    "Bad rows are set aside with the reason, never deleted.",
     "People are matched automatically only when their name, birth date and ZIP code all agree.",
     "Near matches, like Katherine and Kathy, wait for a person to decide. The computer suggests, a person approves.",
     "After approving in the review app, run this again and watch the numbers rise."] },
@@ -83,8 +87,13 @@ const BODY = {
     data.original ? null : h("p", { class: "soft" }, "Live activity has changed this data since the start.")];
   },
   2: () => {
-    const run = fact("copy")?.run;
-    if (!run) return empty(state.prepared_at ? "No runs yet." : "Prepare the demo first.");
+    const run = fact("copy")?.run, pieces = fact("factory")?.pieces ?? [];
+    if (!run && !state.prepared_at) return empty("Prepare the demo first.");
+    if (!run) {
+      return [pieces.some((x) => x.exists) || jobIs("pipeline") ? table([{ text: "In Data Factory" }, { text: "What it is" }, { text: "" }],
+        pieces.map((x) => [x.name, x.text, x.exists ? h("span", { class: "ok" }, "✓ Built") : ""])) : empty("Data Factory is empty. There is no pipeline yet."),
+      state.progress.pipeline ? empty("No runs yet.") : null];
+    }
     return [table([{ text: "Table" }, { text: "Status" }, { text: "Rows copied", n: true }, { text: "Time", n: true }],
       run.tables.map((t) => [t.table, t.status, number(t.rows), duration(t.seconds)])),
     h("p", { class: "soft" }, `Run started ${clock(run.start)}${run.status === "Succeeded" ? `, took ${duration(run.seconds)}` : ""}. `
@@ -102,7 +111,8 @@ const BODY = {
     const load = fact("snowflake")?.load;
     if (!load?.some((t) => t.total)) {
       const waiting = state.progress.waiting_files.length;
-      return empty(waiting ? `Empty. ${plural(waiting, "file")} waiting to load.` : "Empty.");
+      return empty((fact("snowflake")?.exists.bronze ? "The tables are built and empty." : "There is no demo database in Snowflake yet.")
+        + (waiting ? ` ${plural(waiting, "file")} waiting to load.` : ""));
     }
     const extra = load.some((t) => t.source !== null && t.total > t.loaded);
     return [table([{ text: "Table" }, { text: "At the source", n: true }, { text: "In Snowflake", n: true }, { text: "" }, ...(extra ? [{ text: "With live updates", n: true }] : [])],
@@ -112,7 +122,7 @@ const BODY = {
   },
   5: () => {
     const s = fact("snowflake")?.silver;
-    if (!s?.claims) return empty("Empty.");
+    if (!s?.claims) return empty("Nothing is built yet.");
     return [h("div", { class: "figures" }, figure(number(s.exact), "matched automatically"), figure(number(s.reviewed), "approved by a person"),
       figure(number(s.pending), "suggestions to review"), figure(number(s.linked), "claims linked to a visit"), figure(number(s.waiting), "claims waiting for review")),
     h("h3", {}, "Rows set aside"),
@@ -134,13 +144,13 @@ const BODY = {
 
 const LINKS = {
   1: () => [link("hospital_db", "Open the hospital database"), link("insurance_db", "Open the insurance database")],
-  2: () => [link("run", "Open this run in Data Factory"), link("monitor", "Open the Monitor screen")],
+  2: () => [link("author", "Open the pipeline in Data Factory"), link("run", "Open this run"), link("monitor", "Open the Monitor screen")],
   3: () => [link("files", "Open the files in Azure")],
-  4: () => [link("bronze", "Open the bronze tables")],
+  4: () => [link("databases", "Open the databases in Snowflake"), fact("snowflake")?.exists.bronze ? link("bronze", "Open the bronze tables") : null],
   5: () => [link("review_app", "Open the review app"), link("silver", "Open the silver tables")],
   6: () => [link("dashboard", "Open the dashboard")],
 };
-const NEEDS = { 1: ["sources"], 2: ["copy"], 3: ["files"], 4: ["snowflake"], 5: ["snowflake"], 6: ["snowflake"] };
+const NEEDS = { 1: ["sources"], 2: ["factory", "copy"], 3: ["files"], 4: ["snowflake"], 5: ["snowflake"], 6: ["snowflake"] };
 
 async function toggleCode(n, details) {
   details.open ? openCode.add(n) : openCode.delete(n);
@@ -152,23 +162,26 @@ async function toggleCode(n, details) {
 const codeParts = (n) => (code[n] ?? []).flatMap((p) => [h("p", {}, `${p.title}, from `, h("strong", {}, p.file), p.line > 1 ? `, line ${p.line}` : ""), h("pre", { tabindex: "0" }, p.text)]);
 
 function drawCard(s) {
-  const st = state.stages[s.n - 1], own = s.job && jobIs(s.job);
+  const st = state.stages[s.n - 1], making = s.n === 2 && jobIs("pipeline");
+  const own = making || (s.job && jobIs(s.job)), building = s.n === 2 && !state.progress.pipeline && !st.status.startsWith("done");
+  const path = making || building ? "/api/pipeline" : s.path, ready = st.enabled || st.can_build;
   const troubles = NEEDS[s.n].map((x) => state.facts[x]).filter((f) => f && !f.ok).map((f) => f.error);
-  const turn = st.status === "waiting" && !st.enabled && s.n > 1;
+  const turn = st.status === "waiting" && !ready && !own && s.n > 1;
   const model = [st, own, troubles, NEEDS[s.n].map(fact), state.prepared_at, state.progress.waiting_files.length, links, running()];
   draw(`stage-${s.n}`, model, () => {
     document.getElementById(`stage-${s.n}`).className = turn ? "card waiting-turn" : "card";
-    const label = { waiting: st.enabled ? "Ready" : "Waiting", running: s.busy ?? "Running", done: s.n === 1 ? "Already full" : "Done" }[st.status];
+    const label = { waiting: making?.status === "running" ? "Building" : st.can_build ? "Ready to build" : st.enabled ? "Ready" : "Waiting", running: s.busy ?? "Running", done: s.n === 1 ? "Already full" : "Done" }[st.status];
     const details = h("details", { open: openCode.has(s.n) }, h("summary", {}, "Show the code"), codeParts(s.n));
     details.addEventListener("toggle", () => toggleCode(s.n, details));
     return [
       h("header", {}, h("h2", {}, `${s.n}. ${s.name}`), h("span", { class: `status ${st.status}` }, label),
-        s.button ? h("button", { class: st.enabled && st.status !== "done" ? "main" : null, disabled: !st.enabled, onclick: () => act(s.path) },
-          st.status === "running" ? s.busy : st.status === "done" && s.again ? s.again : s.button) : null),
+        s.button ? h("button", { class: ready && st.status !== "done" ? "main" : null, disabled: !ready, onclick: () => act(path) },
+          building ? (making?.status === "running" ? "Building" : "Build the pipeline")
+            : st.status === "running" ? s.busy : st.status === "done" && s.again ? s.again : s.button) : null),
       h("div", { class: "split" },
         h("div", { class: "data" },
           own?.status === "running" ? steps(own) : null,
-          own?.status === "failed" ? problem(own.error, () => act(s.path), fix) : null,
+          own?.status === "failed" ? problem(own.error, () => act(path), fix) : null,
           own ? null : troubles.map((e) => problem(e, () => act("/api/refresh", { only: NEEDS[s.n] }), fix)),
           BODY[s.n]()),
         h("aside", { class: "say" }, h("h3", {}, "What to say"), h("ul", {}, s.say.map((x) => h("li", {}, x))))),
@@ -227,7 +240,7 @@ function drawNotice() {
           h("span", {}, c.text, c.fix ? h("span", { class: "no" }, `. ${c.fix}`) : null),
           c.action ? h("button", { onclick: () => fix(c.action) }, c.action === "firewall" ? "Allow this computer" : "Sign in to Azure") : null)))));
     }
-    if (!state.prepared_at && !own) parts.push(h("section", { class: "card" }, h("h2", {}, "Start with Prepare demo"), h("p", {}, "It empties everything after the source systems, so you can fill each stage live.")));
+    if (!state.prepared_at && !own) parts.push(h("section", { class: "card" }, h("h2", {}, "Start with Prepare demo"), h("p", {}, "It removes everything after the source systems, so you can build and fill each stage live.")));
     return h("div", { class: "data" }, parts);
   });
 }

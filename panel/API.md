@@ -31,9 +31,9 @@ The backend runs at `http://localhost:8765` and answers only this computer.
 | `prepared_at` | When Prepare demo last finished, or `null` |
 | `job` | The latest job, described below, or `null` |
 | `refreshing` | `true` while the real systems are being read |
-| `stages` | For each stage: `stage`, `status` (`waiting`, `running` or `done`) and `enabled` (whether its button works) |
-| `progress` | `prepared`, `copying`, `copied`, `loaded`, `built`, and `waiting_files` |
-| `facts` | The latest reading of `sources`, `copy`, `files`, `snowflake` and `live`. Each has `ok`, `time`, `data`, and `error` if it failed. |
+| `stages` | For each stage: `stage`, `status` (`waiting`, `running` or `done`) and `enabled` (whether its button works). Stage 2 also has `can_build`. |
+| `progress` | `prepared`, `pipeline` (built or not), `copying`, `copied`, `loaded`, `built`, and `waiting_files` |
+| `facts` | The latest reading of `sources`, `factory`, `copy`, `files`, `snowflake` and `live`. Each has `ok`, `time`, `data`, and `error` if it failed. |
 | `checklist` | The last readiness check: `ready`, `time`, and `items` with `text`, `ok`, `fix` and `action` |
 | `log` | Recent actions: `time`, `action`, `result`, `seconds`, `ok` |
 
@@ -47,9 +47,10 @@ A job has `kind`, `title`, `status` (`running`, `done` or `failed`), `seconds`,
 | `POST /api/refresh` | `{"only": ["files"]}` or `{}` | Reads the real systems again |
 | `POST /api/prepare` | `{"restore": true}` | Prepare demo. `restore` also puts back the original source data. |
 | `POST /api/check` | `{}` | Check readiness. Changes nothing. |
+| `POST /api/pipeline` | `{}` | Stage 2: builds the pipeline in Data Factory |
 | `POST /api/copy` | `{}` | Stage 2: runs `pl_full_copy` |
-| `POST /api/load` | `{}` | Stage 4: loads the waiting files |
-| `POST /api/build` | `{}` | Stage 5: runs `SILVER.BUILD()` |
+| `POST /api/load` | `{}` | Stage 4: creates the database, bronze tables and loaders, then loads the waiting files |
+| `POST /api/build` | `{}` | Stage 5: creates silver and gold the first time, then runs `SILVER.BUILD()` |
 | `POST /api/live` | `{"on": true, "minutes": 30}` or `{"on": false}` | Live mode |
 | `POST /api/fix` | `{"action": "firewall"}` or `{"action": "signin"}` | Allows this computer, or signs in to Azure |
 | `POST /api/restore` | `{}` | Admin: restores the original source data |

@@ -37,12 +37,12 @@
 
   <dialog id="confirm">
     <h2>Prepare the demo?</h2>
-    <p>This empties everything after the source systems:</p>
+    <p>This removes everything after the source systems, so you can build it live:</p>
     <ul>
-      <li>Turns off live mode and pauses automatic loading</li>
+      <li>Turns off live mode</li>
       <li>Deletes the copied files from Blob Storage</li>
-      <li>Empties the bronze and silver tables</li>
-      <li>Deletes every decision made in the review app</li>
+      <li>Deletes the pipeline and its settings from Data Factory</li>
+      <li>Deletes the demo database in Snowflake, with every table and review decision</li>
     </ul>
     <label><input type="checkbox" id="restore" checked> Restore the original source data, so the numbers are the same every time</label>
     <p class="soft">Takes about 2 minutes, or up to 5 after live mode.</p>

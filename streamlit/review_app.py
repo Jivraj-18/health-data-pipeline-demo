@@ -23,6 +23,16 @@ def query(sql, params=None):
     return session.sql(sql, params=params or []).collect()
 
 
+def when_loaded():
+    """When the newest data was loaded, or None if there is nothing yet."""
+    try:
+        return session.sql("SELECT loaded_at_utc FROM HEALTH_DEMO.GOLD.DATA_AS_OF").collect()[0][0]
+    except Exception as error:
+        if "does not exist" in str(error):      # a demo starts with nothing built
+            return None
+        raise
+
+
 # --- Data --------------------------------------------------------------------
 
 def load_suggestions():
@@ -84,7 +94,7 @@ st.title("Match review")
 st.write("Is this hospital patient the same person as this insurance member? "
          "The computer suggests, and you decide. All data is made up.")
 
-loaded = query("SELECT loaded_at_utc FROM HEALTH_DEMO.GOLD.DATA_AS_OF")[0][0]
+loaded = when_loaded()
 if loaded:
     st.markdown(f"**Data as of {loaded:%B} {loaded.day}, {loaded:%H:%M} UTC**")
 else:
