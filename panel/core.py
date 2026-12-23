@@ -118,8 +118,8 @@ def explain(error):
     if any(x in low for x in ("timed out", "http request failed", "handshake", "forcibly closed", "getaddrinfo")):
         return Problem("The internet connection dropped or was too slow.", "Check the connection, then retry.", None, detail)
     if "programmatic access token" in low or "250001" in low or ("snowflake" in type(error).__module__ and "token" in low):
-        return Problem("Snowflake refused the sign-in.",
-                       "The access token may have expired. Create a new one in Snowflake and put it in scripts/.env.",
+        return Problem("Couldn't sign in to Snowflake.",
+                       "Retry. If it keeps failing, check that the access token in scripts/.env is still valid.",
                        None, detail)
     if isinstance(error, requests.RequestException) or "getaddrinfo" in low or "connection" in low and "closed" in low:
         return Problem("The internet connection dropped.", "Check the connection, then retry.", None, detail)
@@ -319,7 +319,7 @@ class Snowflake:
                     return [dict(zip(names, row)) for row in cursor.fetchall()]
                 except Exception as error:
                     # Only a lost session is worth a second try
-                    lost = any(x in str(error).lower() for x in ("390114", "390111", "session", "connection"))
+                    lost = any(x in str(error).lower() for x in ("390114", "390111", "250001", "session", "connection", "re-authentication"))
                     if lost:
                         self.close()
                     if attempt == 2 or not lost:
@@ -329,8 +329,7 @@ class Snowflake:
         """Run every statement in snowflake/NAME."""
         from run_snowflake import read_sql
         with self._lock:
-            if self._connection is None:
-                self._open()
+            self.query("SELECT 1")  # Reconnects if Snowflake closed an idle session
             text = read_sql(ROOT / "snowflake" / name, [f"{k}={v}" for k, v in extras.items()])
             for _ in self._connection.execute_string(text, remove_comments=True):
                 pass
