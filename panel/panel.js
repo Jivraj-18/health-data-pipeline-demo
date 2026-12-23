@@ -68,9 +68,18 @@ export function activity(log) {
     log.map((x) => [clockDate(x.time), x.action, h("span", { class: x.ok ? "" : "no" }, x.result), duration(x.seconds)]));
 }
 
+// Replacing a button between pressing and releasing the mouse loses the click, so
+// nothing is redrawn while the mouse is down. The next update catches up.
+let mouseDown = false;
+addEventListener("pointerdown", () => { mouseDown = true; }, true);
+// By the time a click arrives the mouse is up, so its button may show "Starting..."
+addEventListener("click", () => { mouseDown = false; }, true);
+for (const end of ["pointerup", "pointercancel", "blur"]) addEventListener(end, () => setTimeout(() => { mouseDown = false; }, 50), true);
+
 // Redraw an element only when what it shows has changed.
 const drawn = new Map();
 export function draw(id, model, build) {
+  if (mouseDown) return;
   const text = JSON.stringify(model);
   if (drawn.get(id) === text) return;
   drawn.set(id, text);
