@@ -6,7 +6,7 @@ before you build, and **Cost analysis** in the Azure portal once it's running.
 
 | Item | Demo cost | What drives it at scale | How we control it |
 |---|---|---|---|
-| Azure SQL | $0 within the free monthly limit, about 55 hours awake for each database | How long the databases are awake, and their size | They sleep after 60 idle minutes, and go offline at the limit instead of charging. |
+| Azure SQL | $0 within the free monthly limit, about 55 hours awake for each database | How long the databases are awake, and their size | They sleep after about 15 idle minutes, and go offline at the limit instead of charging. |
 | Data Factory | About $0.11 per full copy, and $0.40 to $0.60 an hour while copying changes | The number of copies, then data volume | Tables with no changes are skipped. The trigger is off except during demos. |
 | Live generator (Azure Functions) | About $0, within the free monthly allowance | How often it runs | Off except during demos |
 | Automatic loading and rebuilding in Snowflake | A few cents an hour | How often new files arrive | Runs only when there is something new |
@@ -21,7 +21,7 @@ before you build, and **Cost analysis** in the Azure portal once it's running.
 | Data Factory, 12 windows | $0.40 to $0.60 |
 | Loading and rebuilding in Snowflake | Under $0.25 |
 | Dashboard left open, refreshing every minute | $2 to $3 |
-| Azure SQL | $0, but uses about 2 of the 55 free hours, because the databases stay awake for an hour afterwards |
+| Azure SQL | $0, but uses a little over 1 of the 55 free hours |
 
 **Live mode turns itself off** after 30 minutes. Left on, it would use up the
 databases' free hours in just over two days.

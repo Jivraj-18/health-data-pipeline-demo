@@ -92,6 +92,8 @@ def describe_run(run):
     window = {"lastUpdatedAfter": stamp(parse_time(run["runStart"]) - timedelta(hours=1)),
               "lastUpdatedBefore": "2099-01-01T00:00:00Z"}
     steps = adf("POST", f"pipelineruns/{run['runId']}/queryActivityruns", window)["value"]
+    steps.sort(key=lambda s: s.get("activityRunStart") or "")          # so a second try replaces the first
+    going = run["status"] in ("InProgress", "Queued")
     tables = []
     for system, table in TABLES:
         name = f"{system}.{table}"
@@ -99,7 +101,8 @@ def describe_run(run):
         rows, count = mine.get("Copy all rows"), mine.get("Copy row count")
         status = "Waiting"
         if rows:
-            status = rows["status"]
+            # Data Factory tries again by itself while the run is going
+            status = "Trying again" if going and rows["status"] == "Failed" else rows["status"]
             if status == "Succeeded":
                 status = "Saving the count" if not count or count["status"] in ("Queued", "InProgress") else count["status"]
         tables.append({"table": name, "status": {"InProgress": "Copying", "Queued": "Queued",
@@ -388,7 +391,15 @@ def build_silver(job):
         snowflake.run_file("08_rebuild_task.sql")
 
 
+def wake_databases(job):
+    """Free databases sleep after 15 quiet minutes, and Data Factory gives up before they wake."""
+    with job.step("Making sure both source databases are awake"):
+        with ThreadPoolExecutor(2) as pool:
+            list(pool.map(lambda name: sql(name, ["SELECT 1 AS awake"]), ("hospital_db", "insurance_db")))
+
+
 def copy(job):
+    wake_databases(job)
     if not all(piece["exists"] for piece in read_factory()["pieces"]):
         build_pipeline(job)
     with job.step("Starting the Data Factory pipeline"):

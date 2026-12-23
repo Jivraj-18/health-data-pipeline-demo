@@ -25,7 +25,7 @@
 | The demo runs across regions: Azure Central India to Snowflake East US 2. | The trial Azure subscription doesn't allow SQL servers in East US 2, where our Snowflake account is. A real deployment keeps everything in one region. |
 | Changes take about 5 minutes to reach the dashboard. In a 15-minute test, most took under 5 minutes and the slowest took 7. | Most of that is waiting for the 5-minute window to end. Seconds would need a streaming tool. |
 | The demo databases use Azure's free tier. | They go offline if the monthly free limit is reached. Check usage before demo day. |
-| The databases go to sleep when idle. | The first connection can fail or take a minute. Wake them before a demo. |
+| The free databases go to sleep after about 15 idle minutes. | The first connection can fail or take a minute. The demo panel wakes them before it copies. |
 | Azure Data Factory is supported, but [Microsoft's new features](https://learn.microsoft.com/en-us/fabric/data-factory/compare-fabric-data-factory-and-azure-data-factory) go to Fabric Data Factory. | It works today. A long-term project should consider Fabric. |
 
 | Preparing a demo deletes the demo database and pipeline. | Never use it on a system that people rely on. |
